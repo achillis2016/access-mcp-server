@@ -124,9 +124,38 @@ go build -o bin\access-mcp-server-amd64.exe -ldflags="-s -w" ./cmd/access-mcp-se
 
 **"MSysObjects 上没有读取数据权限"**：正常现象，服务端会自动回退到 `OpenSchema` API。
 
+### 如何设置 MSysObjects 访问权限（使表发现功能更稳定）
+
+虽然服务端有 OpenSchema 和 ADOX 作为回退方案，但为 `.mdb` 文件设置 MSysObjects 的读取权限可以获得更准确的表发现结果。步骤如下：
+
+**步骤 1：显示系统对象**
+
+打开 Access → **文件** → **选项** → **当前数据库** → **导航** → **导航选项**，勾选"显示系统对象"：
+
+![步骤1](img/step1.png)
+
+**步骤 2：进入用户与权限设置**
+
+**文件** → **信息** → **用户和权限** → **用户与组权限**：
+
+![步骤2](img/step2.png)
+
+**步骤 3：授予 MSysObjects 读取权限**
+
+在"用户与组权限"窗口中，选择"管理员"用户，选中 `MSysObjects` 表，勾选"读取数据"权限，点击"确定"：
+
+![步骤3](img/step3.png)
+
+设置完成后，`list_tables`、`discover_database`、`show_table` 等表发现工具将能正确识别所有用户表。
+
 ## 许可证
 
 见 [LICENSE](LICENSE)。
+
+## 致谢
+
+- [sqlite-mcp-server](https://github.com/ClaudiuJitea/sqlite-mcp-server) — MCP Server 架构设计灵感来源
+- [go-legacy-win7](https://github.com/thongtech/go-legacy-win7) — 使本项目能在 Windows 7 上运行
 
 ## 免责声明
 

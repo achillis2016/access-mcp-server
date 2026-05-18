@@ -124,9 +124,38 @@ Binaries are output to the `bin/` directory.
 
 **"MSysObjects 上没有读取数据权限"**: Normal, server falls back to `OpenSchema` API.
 
+### How to Set MSysObjects Access Permissions (for More Stable Table Discovery)
+
+While the server has OpenSchema and ADOX as fallback mechanisms, granting read permission on MSysObjects for `.mdb` files yields the most accurate table discovery. Steps:
+
+**Step 1: Show System Objects**
+
+Open Access → **File** → **Options** → **Current Database** → **Navigation** → **Navigation Options**, check "Show System Objects":
+
+![Step 1](img/step1.png)
+
+**Step 2: Open User and Group Permissions**
+
+**File** → **Info** → **Users and Permissions** → **User and Group Permissions**:
+
+![Step 2](img/step2.png)
+
+**Step 3: Grant Read Permission on MSysObjects**
+
+In the "User and Group Permissions" dialog, select the "Admin" user, select `MSysObjects` from the object list, check "Read Data" permission, then click **OK**:
+
+![Step 3](img/step3.png)
+
+After setting permissions, tools like `list_tables`, `discover_database`, `show_table`, and others will correctly identify all user tables.
+
 ## License
 
 See [LICENSE](LICENSE).
+
+## Acknowledgments
+
+- [sqlite-mcp-server](https://github.com/ClaudiuJitea/sqlite-mcp-server) — Inspiration for the MCP Server architecture
+- [go-legacy-win7](https://github.com/thongtech/go-legacy-win7) — Enables this project to run on Windows 7
 
 ## Disclaimer
 
