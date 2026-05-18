@@ -36,6 +36,19 @@ Add to your MCP client config. **The binary name must match your driver architec
 }
 ```
 
+If installed via `go install`, the binary is located at `%GOPATH%\bin\access-mcp-server.exe`. By default GOPATH is `C:\Users\<username>\go`, so the full path is:
+
+```
+C:\Users\<username>\go\bin\access-mcp-server.exe
+```
+
+> If `%GOPATH%\bin` is in your `PATH`, you can run `access-mcp-server.exe doctor` directly.
+
+Rename to match your driver architecture:
+- `access-mcp-server-i386.exe` for 32-bit OLE DB drivers
+- `access-mcp-server-amd64.exe` for 64-bit OLE DB drivers
+
+If using release binaries:
 - Use `access-mcp-server-i386.exe` for 32-bit OLE DB drivers
 - Use `access-mcp-server-amd64.exe` for 64-bit OLE DB drivers
 
@@ -59,7 +72,17 @@ Add to your MCP client config. **The binary name must match your driver architec
 | `export_data` | Export table data to CSV or JSON |
 | `import_data` | Import data from CSV or JSON into a table |
 
-## Build
+## Install
+
+### Via `go install`
+
+```bash
+go install github.com/achillis2016/access-mcp-server/cmd/access-mcp-server@latest
+```
+
+The binary will be installed to `%GOPATH%\bin\access-mcp-server.exe` (default: `C:\Users\<username>\go\bin\`).
+
+### From Source
 
 You must build a binary that matches your installed OLE DB driver architecture:
 
@@ -72,12 +95,14 @@ Or manually:
 ```bat
 REM 32-bit (for 32-bit Access / ACE driver)
 set GOARCH=386
-go build -o access-mcp-server-i386.exe -ldflags="-s -w"
+go build -o bin\access-mcp-server-i386.exe -ldflags="-s -w" ./cmd/access-mcp-server
 
 REM 64-bit (for 64-bit Access / ACE driver)
 set GOARCH=amd64
-go build -o access-mcp-server-amd64.exe -ldflags="-s -w"
+go build -o bin\access-mcp-server-amd64.exe -ldflags="-s -w" ./cmd/access-mcp-server
 ```
+
+Binaries are output to the `bin/` directory.
 
 ## CLI Commands
 

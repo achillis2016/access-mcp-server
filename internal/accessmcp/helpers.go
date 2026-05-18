@@ -1,4 +1,4 @@
-package main
+package accessmcp
 
 import (
 	"fmt"

@@ -1,4 +1,4 @@
-package main
+package accessmcp
 
 import (
 	"fmt"
@@ -7,11 +7,11 @@ import (
 )
 
 func TestCRUD_Accdb(t *testing.T) {
-	testDB(t, "db/test.accdb")
+	testDB(t, "../../db/test.accdb")
 }
 
 func TestCRUD_Mdb(t *testing.T) {
-	testDB(t, "db/test.mdb")
+	testDB(t, "../../db/test.mdb")
 }
 
 func testDB(t *testing.T, dbPath string) {
@@ -107,16 +107,6 @@ func testDB(t *testing.T, dbPath string) {
 			t.Errorf("expected only Alice remaining, got %v", results[0]["name"])
 		}
 	})
-}
-
-func queryToMapsConn(dbPath, sql string) ([]map[string]any, []string, error) {
-	conn, err := openDB(dbPath)
-	if err != nil {
-		return nil, nil, err
-	}
-	defer closeDB(conn)
-
-	return queryToMaps(conn, sql)
 }
 
 func formatValue(v any) string {

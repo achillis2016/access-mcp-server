@@ -1,4 +1,4 @@
-package main
+package accessmcp
 
 import (
 	"fmt"
@@ -118,4 +118,14 @@ func closeDB(conn *ole.IDispatch) {
 		conn.Release()
 		ole.CoUninitialize()
 	}
+}
+
+// queryToMapsConn 创建连接、执行查询、关闭连接（便捷函数）
+func queryToMapsConn(dbPath, sql string) ([]map[string]any, []string, error) {
+	conn, err := openDB(dbPath)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer closeDB(conn)
+	return queryToMaps(conn, sql)
 }

@@ -1,4 +1,4 @@
-module access-mcp-server
+module github.com/achillis2016/access-mcp-server
 
 go 1.25.5
 

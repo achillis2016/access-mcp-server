@@ -1,4 +1,4 @@
-package main
+package accessmcp
 
 import (
 	"context"
@@ -10,25 +10,24 @@ import (
 	"strings"
 
 	"github.com/go-ole/go-ole/oleutil"
-	"github.com/mark3labs/mcp-go/mcp"
 )
 
 // --- discover_database ---
-func discoverDatabaseHandler(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+func discoverDatabaseHandler(ctx context.Context, request mcpCallToolRequest) (*mcpCallToolResult, error) {
 	dbPath, err := request.RequireString("db_path")
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 
 	conn, err := openDB(dbPath)
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 	defer closeDB(conn)
 
 	tables, err := getTables(conn)
 	if err != nil {
-		return mcp.NewToolResultError(fmt.Sprintf("获取表列表失败: %v", err)), nil
+		return mcpNewToolResultError(fmt.Sprintf("获取表列表失败: %v", err)), nil
 	}
 
 	var summary strings.Builder
@@ -44,25 +43,25 @@ func discoverDatabaseHandler(ctx context.Context, request mcp.CallToolRequest) (
 		fmt.Fprintf(&summary, "- %s (%d列, 约%v行)\n", table, colCount, cnt)
 	}
 
-	return mcp.NewToolResultText(summary.String()), nil
+	return mcpNewToolResultText(summary.String()), nil
 }
 
 // --- get_schema_summary ---
-func getSchemaSummaryHandler(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+func getSchemaSummaryHandler(ctx context.Context, request mcpCallToolRequest) (*mcpCallToolResult, error) {
 	dbPath, err := request.RequireString("db_path")
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 
 	conn, err := openDB(dbPath)
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 	defer closeDB(conn)
 
 	tables, err := getTables(conn)
 	if err != nil {
-		return mcp.NewToolResultError(fmt.Sprintf("获取表列表失败: %v", err)), nil
+		return mcpNewToolResultError(fmt.Sprintf("获取表列表失败: %v", err)), nil
 	}
 
 	var summary strings.Builder
@@ -77,29 +76,29 @@ func getSchemaSummaryHandler(ctx context.Context, request mcp.CallToolRequest) (
 		fmt.Fprintf(&summary, "%s: %d列, %v行\n", table, colCount, cnt)
 	}
 
-	return mcp.NewToolResultText(summary.String()), nil
+	return mcpNewToolResultText(summary.String()), nil
 }
 
 // --- explain_table ---
-func explainTableHandler(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+func explainTableHandler(ctx context.Context, request mcpCallToolRequest) (*mcpCallToolResult, error) {
 	tableName, err := request.RequireString("table_name")
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 
 	dbPath, err := request.RequireString("db_path")
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 
 	conn, err := openDB(dbPath)
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 	defer closeDB(conn)
 
 	if err := validateTable(conn, tableName); err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 
 	var result strings.Builder
@@ -128,29 +127,29 @@ func explainTableHandler(ctx context.Context, request mcp.CallToolRequest) (*mcp
 	fmt.Fprintf(&result, "  SELECT * FROM [%s]\n", tableName)
 	fmt.Fprintf(&result, "  SELECT TOP 10 * FROM [%s]\n", tableName)
 
-	return mcp.NewToolResultText(result.String()), nil
+	return mcpNewToolResultText(result.String()), nil
 }
 
 // --- show_table ---
-func showTableHandler(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+func showTableHandler(ctx context.Context, request mcpCallToolRequest) (*mcpCallToolResult, error) {
 	tableName, err := request.RequireString("table_name")
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 
 	dbPath, err := request.RequireString("db_path")
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 
 	conn, err := openDB(dbPath)
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 	defer closeDB(conn)
 
 	if err := validateTable(conn, tableName); err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 
 	names, types, colCount, _ := getColumns(conn, tableName)
@@ -184,85 +183,85 @@ func showTableHandler(ctx context.Context, request mcp.CallToolRequest) (*mcp.Ca
 		}
 	}
 
-	return mcp.NewToolResultText(result.String()), nil
+	return mcpNewToolResultText(result.String()), nil
 }
 
 // --- list_tables ---
-func listTablesHandler(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+func listTablesHandler(ctx context.Context, request mcpCallToolRequest) (*mcpCallToolResult, error) {
 	dbPath, err := request.RequireString("db_path")
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 
 	conn, err := openDB(dbPath)
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 	defer closeDB(conn)
 
 	tables, err := getTables(conn)
 	if err != nil {
-		return mcp.NewToolResultError(fmt.Sprintf("获取表列表失败: %v", err)), nil
+		return mcpNewToolResultError(fmt.Sprintf("获取表列表失败: %v", err)), nil
 	}
 
-	return mcp.NewToolResultText(strings.Join(tables, "\n")), nil
+	return mcpNewToolResultText(strings.Join(tables, "\n")), nil
 }
 
 // --- query_database ---
-func queryDatabaseHandler(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+func queryDatabaseHandler(ctx context.Context, request mcpCallToolRequest) (*mcpCallToolResult, error) {
 	sql, err := request.RequireString("sql")
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 
 	dbPath, err := request.RequireString("db_path")
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 
 	conn, err := openDB(dbPath)
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 	defer closeDB(conn)
 
 	results, columns, err := queryToMaps(conn, sql)
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 
 	if !isSelectQuery(sql) {
-		return mcp.NewToolResultText(fmt.Sprintf("执行成功，影响%d行", len(results))), nil
+		return mcpNewToolResultText(fmt.Sprintf("执行成功，影响%d行", len(results))), nil
 	}
 
 	var result strings.Builder
 	result.WriteString(formatTableOutput(results, columns))
 	fmt.Fprintf(&result, "共%d行", len(results))
 
-	return mcp.NewToolResultText(result.String()), nil
+	return mcpNewToolResultText(result.String()), nil
 }
 
 // --- smart_query ---
-func smartQueryHandler(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+func smartQueryHandler(ctx context.Context, request mcpCallToolRequest) (*mcpCallToolResult, error) {
 	question, err := request.RequireString("question")
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 
 	dbPath, err := request.RequireString("db_path")
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 
 	conn, err := openDB(dbPath)
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 	defer closeDB(conn)
 
 	tables, err := getTables(conn)
 	if err != nil {
-		return mcp.NewToolResultError(fmt.Sprintf("获取表列表失败: %v", err)), nil
+		return mcpNewToolResultError(fmt.Sprintf("获取表列表失败: %v", err)), nil
 	}
 
 	questionLower := strings.ToLower(question)
@@ -279,14 +278,14 @@ func smartQueryHandler(ctx context.Context, request mcp.CallToolRequest) (*mcp.C
 	}
 
 	if matchedTable == "" {
-		return mcp.NewToolResultError("无法匹配到任何表。可用表: " + strings.Join(tables, ", ")), nil
+		return mcpNewToolResultError("无法匹配到任何表。可用表: " + strings.Join(tables, ", ")), nil
 	}
 
 	sql := fmt.Sprintf("SELECT TOP 20 * FROM %s", quoteTableName(matchedTable))
 
 	results, columns, err := queryToMaps(conn, sql)
 	if err != nil {
-		return mcp.NewToolResultError(fmt.Sprintf("查询失败: %v", err)), nil
+		return mcpNewToolResultError(fmt.Sprintf("查询失败: %v", err)), nil
 	}
 
 	var result strings.Builder
@@ -296,25 +295,25 @@ func smartQueryHandler(ctx context.Context, request mcp.CallToolRequest) (*mcp.C
 	result.WriteString(formatTableOutput(results, columns))
 	fmt.Fprintf(&result, "共%d行", len(results))
 
-	return mcp.NewToolResultText(result.String()), nil
+	return mcpNewToolResultText(result.String()), nil
 }
 
 // --- get_database_info ---
-func getDatabaseInfoHandler(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+func getDatabaseInfoHandler(ctx context.Context, request mcpCallToolRequest) (*mcpCallToolResult, error) {
 	dbPath, err := request.RequireString("db_path")
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 
 	conn, err := openDB(dbPath)
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 	defer closeDB(conn)
 
 	info, err := os.Stat(dbPath)
 	if err != nil {
-		return mcp.NewToolResultError(fmt.Sprintf("获取文件信息失败: %v", err)), nil
+		return mcpNewToolResultError(fmt.Sprintf("获取文件信息失败: %v", err)), nil
 	}
 
 	tables, _ := getTables(conn)
@@ -326,63 +325,63 @@ func getDatabaseInfoHandler(ctx context.Context, request mcp.CallToolRequest) (*
 	fmt.Fprintf(&result, "表数量: %d\n", len(tables))
 	fmt.Fprintf(&result, "表列表: %s\n", strings.Join(tables, ", "))
 
-	return mcp.NewToolResultText(result.String()), nil
+	return mcpNewToolResultText(result.String()), nil
 }
 
 // --- backup_database ---
-func backupDatabaseHandler(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+func backupDatabaseHandler(ctx context.Context, request mcpCallToolRequest) (*mcpCallToolResult, error) {
 	dbPath, err := request.RequireString("db_path")
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 
 	backupPath, err := request.RequireString("backup_path")
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 
 	sourceData, err := os.ReadFile(dbPath)
 	if err != nil {
-		return mcp.NewToolResultError(fmt.Sprintf("读取源文件失败: %v", err)), nil
+		return mcpNewToolResultError(fmt.Sprintf("读取源文件失败: %v", err)), nil
 	}
 
 	backupDir := filepath.Dir(backupPath)
 	if err := os.MkdirAll(backupDir, 0755); err != nil {
-		return mcp.NewToolResultError(fmt.Sprintf("创建备份目录失败: %v", err)), nil
+		return mcpNewToolResultError(fmt.Sprintf("创建备份目录失败: %v", err)), nil
 	}
 
 	if err := os.WriteFile(backupPath, sourceData, 0644); err != nil {
-		return mcp.NewToolResultError(fmt.Sprintf("写入备份文件失败: %v", err)), nil
+		return mcpNewToolResultError(fmt.Sprintf("写入备份文件失败: %v", err)), nil
 	}
 
-	return mcp.NewToolResultText(fmt.Sprintf("备份成功: %s -> %s", dbPath, backupPath)), nil
+	return mcpNewToolResultText(fmt.Sprintf("备份成功: %s -> %s", dbPath, backupPath)), nil
 }
 
 // --- list_columns ---
-func listColumnsHandler(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+func listColumnsHandler(ctx context.Context, request mcpCallToolRequest) (*mcpCallToolResult, error) {
 	tableName, err := request.RequireString("table_name")
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 
 	dbPath, err := request.RequireString("db_path")
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 
 	conn, err := openDB(dbPath)
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 	defer closeDB(conn)
 
 	if err := validateTable(conn, tableName); err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 
 	rs, err := oleutil.CallMethod(conn, "Execute", fmt.Sprintf("SELECT TOP 1 * FROM %s", quoteTableName(tableName)))
 	if err != nil {
-		return mcp.NewToolResultError(fmt.Sprintf("查询失败: %v", err)), nil
+		return mcpNewToolResultError(fmt.Sprintf("查询失败: %v", err)), nil
 	}
 	rsDisp := rs.ToIDispatch()
 	defer rsDisp.Release()
@@ -413,29 +412,29 @@ func listColumnsHandler(ctx context.Context, request mcp.CallToolRequest) (*mcp.
 		}
 	}
 
-	return mcp.NewToolResultText(result.String()), nil
+	return mcpNewToolResultText(result.String()), nil
 }
 
 // --- get_table_info ---
-func getTableInfoHandler(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+func getTableInfoHandler(ctx context.Context, request mcpCallToolRequest) (*mcpCallToolResult, error) {
 	tableName, err := request.RequireString("table_name")
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 
 	dbPath, err := request.RequireString("db_path")
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 
 	conn, err := openDB(dbPath)
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 	defer closeDB(conn)
 
 	if err := validateTable(conn, tableName); err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 
 	countSQL := fmt.Sprintf("SELECT COUNT(*) as cnt FROM %s", quoteTableName(tableName))
@@ -463,27 +462,27 @@ func getTableInfoHandler(ctx context.Context, request mcp.CallToolRequest) (*mcp
 		}
 	}
 
-	return mcp.NewToolResultText(result.String()), nil
+	return mcpNewToolResultText(result.String()), nil
 }
 
 // --- list_indexes ---
-func listIndexesHandler(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+func listIndexesHandler(ctx context.Context, request mcpCallToolRequest) (*mcpCallToolResult, error) {
 	dbPath, err := request.RequireString("db_path")
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 
 	tableName := request.GetString("table_name", "")
 
 	conn, err := openDB(dbPath)
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 	defer closeDB(conn)
 
 	if tableName != "" {
 		if err := validateTable(conn, tableName); err != nil {
-			return mcp.NewToolResultError(err.Error()), nil
+			return mcpNewToolResultError(err.Error()), nil
 		}
 
 		var result strings.Builder
@@ -505,7 +504,7 @@ func listIndexesHandler(ctx context.Context, request mcp.CallToolRequest) (*mcp.
 			}
 		}
 
-		return mcp.NewToolResultText(result.String()), nil
+		return mcpNewToolResultText(result.String()), nil
 	}
 
 	tables, _ := getTables(conn)
@@ -515,58 +514,58 @@ func listIndexesHandler(ctx context.Context, request mcp.CallToolRequest) (*mcp.
 		fmt.Fprintf(&result, "表: %s - 使用 list_indexes 并指定table_name查看详情\n", t)
 	}
 
-	return mcp.NewToolResultText(result.String()), nil
+	return mcpNewToolResultText(result.String()), nil
 }
 
 // --- execute_sql ---
-func executeSQLHandler(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+func executeSQLHandler(ctx context.Context, request mcpCallToolRequest) (*mcpCallToolResult, error) {
 	sqlQuery, err := request.RequireString("sql_query")
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 
 	dbPath, err := request.RequireString("db_path")
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 
 	conn, err := openDB(dbPath)
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 	defer closeDB(conn)
 
 	if isSelectQuery(sqlQuery) {
 		results, columns, err := queryToMaps(conn, sqlQuery)
 		if err != nil {
-			return mcp.NewToolResultError(err.Error()), nil
+			return mcpNewToolResultError(err.Error()), nil
 		}
 
 		var result strings.Builder
 		result.WriteString(formatTableOutput(results, columns))
 		fmt.Fprintf(&result, "共%d行", len(results))
 
-		return mcp.NewToolResultText(result.String()), nil
+		return mcpNewToolResultText(result.String()), nil
 	}
 
 	affected, err := executeNonQuery(conn, sqlQuery)
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 
-	return mcp.NewToolResultText(fmt.Sprintf("执行成功，影响%d行", affected)), nil
+	return mcpNewToolResultText(fmt.Sprintf("执行成功，影响%d行", affected)), nil
 }
 
 // --- export_data ---
-func exportDataHandler(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+func exportDataHandler(ctx context.Context, request mcpCallToolRequest) (*mcpCallToolResult, error) {
 	tableName, err := request.RequireString("table_name")
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 
 	dbPath, err := request.RequireString("db_path")
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 
 	format := request.GetString("format", "csv")
@@ -575,12 +574,12 @@ func exportDataHandler(ctx context.Context, request mcp.CallToolRequest) (*mcp.C
 
 	conn, err := openDB(dbPath)
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 	defer closeDB(conn)
 
 	if err := validateTable(conn, tableName); err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 
 	var sql string
@@ -592,14 +591,14 @@ func exportDataHandler(ctx context.Context, request mcp.CallToolRequest) (*mcp.C
 
 	results, columns, err := queryToMaps(conn, sql)
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 
 	var output string
 	if format == "json" {
 		jsonData, err := json.MarshalIndent(results, "", "  ")
 		if err != nil {
-			return mcp.NewToolResultError(fmt.Sprintf("JSON序列化失败: %v", err)), nil
+			return mcpNewToolResultError(fmt.Sprintf("JSON序列化失败: %v", err)), nil
 		}
 		output = string(jsonData)
 	} else {
@@ -620,50 +619,50 @@ func exportDataHandler(ctx context.Context, request mcp.CallToolRequest) (*mcp.C
 	if outputPath != "" {
 		dir := filepath.Dir(outputPath)
 		if err := os.MkdirAll(dir, 0755); err != nil {
-			return mcp.NewToolResultError(fmt.Sprintf("创建目录失败: %v", err)), nil
+			return mcpNewToolResultError(fmt.Sprintf("创建目录失败: %v", err)), nil
 		}
 		if err := os.WriteFile(outputPath, []byte(output), 0644); err != nil {
-			return mcp.NewToolResultError(fmt.Sprintf("写入文件失败: %v", err)), nil
+			return mcpNewToolResultError(fmt.Sprintf("写入文件失败: %v", err)), nil
 		}
-		return mcp.NewToolResultText(fmt.Sprintf("导出成功: %s (%d行)", outputPath, len(results))), nil
+		return mcpNewToolResultText(fmt.Sprintf("导出成功: %s (%d行)", outputPath, len(results))), nil
 	}
 
-	return mcp.NewToolResultText(output), nil
+	return mcpNewToolResultText(output), nil
 }
 
 // --- import_data ---
-func importDataHandler(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+func importDataHandler(ctx context.Context, request mcpCallToolRequest) (*mcpCallToolResult, error) {
 	tableName, err := request.RequireString("table_name")
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 
 	dbPath, err := request.RequireString("db_path")
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 
 	filePath, err := request.RequireString("file_path")
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 
 	format := request.GetString("format", "csv")
 
 	conn, err := openDB(dbPath)
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		return mcpNewToolResultError(err.Error()), nil
 	}
 	defer closeDB(conn)
 
 	absFilePath, err := filepath.Abs(filePath)
 	if err != nil {
-		return mcp.NewToolResultError(fmt.Sprintf("解析文件路径失败: %v", err)), nil
+		return mcpNewToolResultError(fmt.Sprintf("解析文件路径失败: %v", err)), nil
 	}
 
 	data, err := os.ReadFile(absFilePath)
 	if err != nil {
-		return mcp.NewToolResultError(fmt.Sprintf("读取文件失败: %v", err)), nil
+		return mcpNewToolResultError(fmt.Sprintf("读取文件失败: %v", err)), nil
 	}
 
 	var records []map[string]string
@@ -671,7 +670,7 @@ func importDataHandler(ctx context.Context, request mcp.CallToolRequest) (*mcp.C
 	if format == "json" {
 		var jsonRecords []map[string]any
 		if err := json.Unmarshal(data, &jsonRecords); err != nil {
-			return mcp.NewToolResultError(fmt.Sprintf("JSON解析失败: %v", err)), nil
+			return mcpNewToolResultError(fmt.Sprintf("JSON解析失败: %v", err)), nil
 		}
 		for _, record := range jsonRecords {
 			strRecord := make(map[string]string)
@@ -684,7 +683,7 @@ func importDataHandler(ctx context.Context, request mcp.CallToolRequest) (*mcp.C
 		reader := csv.NewReader(strings.NewReader(string(data)))
 		headers, err := reader.Read()
 		if err != nil {
-			return mcp.NewToolResultError(fmt.Sprintf("CSV读取失败: %v", err)), nil
+			return mcpNewToolResultError(fmt.Sprintf("CSV读取失败: %v", err)), nil
 		}
 		for {
 			row, err := reader.Read()
@@ -702,7 +701,7 @@ func importDataHandler(ctx context.Context, request mcp.CallToolRequest) (*mcp.C
 	}
 
 	if len(records) == 0 {
-		return mcp.NewToolResultError("文件中没有数据"), nil
+		return mcpNewToolResultError("文件中没有数据"), nil
 	}
 
 	var inserted int
@@ -720,10 +719,10 @@ func importDataHandler(ctx context.Context, request mcp.CallToolRequest) (*mcp.C
 
 		_, err := executeNonQuery(conn, sql)
 		if err != nil {
-			return mcp.NewToolResultError(fmt.Sprintf("插入数据失败: %v\nSQL: %s", err, sql)), nil
+			return mcpNewToolResultError(fmt.Sprintf("插入数据失败: %v\nSQL: %s", err, sql)), nil
 		}
 		inserted++
 	}
 
-	return mcp.NewToolResultText(fmt.Sprintf("导入成功: %d行插入到表'%s'", inserted, tableName)), nil
+	return mcpNewToolResultText(fmt.Sprintf("导入成功: %d行插入到表'%s'", inserted, tableName)), nil
 }

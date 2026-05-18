@@ -36,6 +36,19 @@ Microsoft Access 数据库 (.accdb / .mdb) 的 MCP Server，使用 Go 实现。
 }
 ```
 
+如果通过 `go install` 安装，二进制文件位于 `%GOPATH%\bin\access-mcp-server.exe`。默认情况下 GOPATH 位于 `C:\Users\<用户名>\go`，即完整路径为：
+
+```
+C:\Users\<用户名>\go\bin\access-mcp-server.exe
+```
+
+> 如果已将 `%GOPATH%\bin` 添加到 `PATH` 环境变量，可直接通过 `access-mcp-server.exe doctor` 运行。
+
+根据驱动架构重命名后在 MCP 配置中使用：
+- 32 位 OLE DB 驱动重命名为 `access-mcp-server-i386.exe`
+- 64 位 OLE DB 驱动重命名为 `access-mcp-server-amd64.exe`
+
+如果使用发布版本：
 - 32 位 OLE DB 驱动使用 `access-mcp-server-i386.exe`
 - 64 位 OLE DB 驱动使用 `access-mcp-server-amd64.exe`
 
@@ -59,7 +72,17 @@ Microsoft Access 数据库 (.accdb / .mdb) 的 MCP Server，使用 Go 实现。
 | `export_data` | 导出表数据为 CSV 或 JSON |
 | `import_data` | 从 CSV 或 JSON 导入数据到表 |
 
-## 编译
+## 安装
+
+### 通过 `go install`
+
+```bash
+go install github.com/achillis2016/access-mcp-server/cmd/access-mcp-server@latest
+```
+
+二进制文件将安装到 `%GOPATH%\bin\access-mcp-server.exe`（默认为 `C:\Users\<用户名>\go\bin\`）。
+
+### 从源码编译
 
 必须编译与已安装的 OLE DB 驱动架构匹配的版本：
 
@@ -72,12 +95,14 @@ build_rel.bat
 ```bat
 REM 32 位（匹配 32 位 Access / ACE 驱动）
 set GOARCH=386
-go build -o access-mcp-server-i386.exe -ldflags="-s -w"
+go build -o bin\access-mcp-server-i386.exe -ldflags="-s -w" ./cmd/access-mcp-server
 
 REM 64 位（匹配 64 位 Access / ACE 驱动）
 set GOARCH=amd64
-go build -o access-mcp-server-amd64.exe -ldflags="-s -w"
+go build -o bin\access-mcp-server-amd64.exe -ldflags="-s -w" ./cmd/access-mcp-server
 ```
+
+二进制文件输出到 `bin/` 目录。
 
 ## CLI 命令
 
