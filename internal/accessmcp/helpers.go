@@ -11,24 +11,38 @@ import (
 
 // getTables 获取所有用户表名
 func getTables(conn *ole.IDispatch) ([]string, error) {
-	// OpenSchema(adSchemaTables) = 20
+	// 方案1: OpenSchema(adSchemaTables) = 20
+	tables, err := getTablesViaOpenSchema(conn)
+	if err == nil && len(tables) > 0 {
+		return tables, nil
+	}
+
+	// 方案2: 回退到 MSysObjects
+	tables, err = getTablesViaSysObjects(conn)
+	if err == nil && len(tables) > 0 {
+		return tables, nil
+	}
+
+	// 方案3: 回退到 ADOX Catalog
+	return getTablesViaADOX(conn)
+}
+
+// getTablesViaOpenSchema 通过 OpenSchema(adSchemaTables) 获取表列表
+func getTablesViaOpenSchema(conn *ole.IDispatch) ([]string, error) {
 	rs, err := oleutil.CallMethod(conn, "OpenSchema", 20)
 	if err != nil {
-		// 回退到 MSysObjects
-		return getTablesViaSysObjects(conn)
+		return nil, err
 	}
 
 	rsDisp := rs.ToIDispatch()
 	defer rsDisp.Release()
 
 	var tables []string
-	rowCount := 0
 	for {
 		eofVal, err := oleutil.GetProperty(rsDisp, "EOF")
 		if err != nil || eofVal.Val != 0 {
 			break
 		}
-		rowCount++
 
 		tableType, _ := getField(rsDisp, "TABLE_TYPE")
 		tableName, _ := getField(rsDisp, "TABLE_NAME")
@@ -42,8 +56,12 @@ func getTables(conn *ole.IDispatch) ([]string, error) {
 			tName = tableName.ToString()
 		}
 
-		if tType == "TABLE" {
-			tables = append(tables, tName)
+		// Access 的 TABLE_TYPE 可能返回 "TABLE"、"ACCESS TABLE" 或空字符串
+		// 过滤掉系统表(以 MSys 开头)和隐藏表(以 USys 开头)
+		if tType != "VIEW" && tType != "SYSTEM TABLE" && tName != "" {
+			if !strings.HasPrefix(tName, "MSys") && !strings.HasPrefix(tName, "USys") {
+				tables = append(tables, tName)
+			}
 		}
 
 		_, err = oleutil.CallMethod(rsDisp, "MoveNext")
@@ -109,6 +127,84 @@ func getTablesViaSysObjects(conn *ole.IDispatch) ([]string, error) {
 			break
 		}
 	}
+
+	return tables, nil
+}
+
+// getTablesViaADOX 通过 ADOX Catalog 获取表名（最终回退方案）
+func getTablesViaADOX(conn *ole.IDispatch) ([]string, error) {
+	ole.CoInitialize(0)
+
+	unknown, err := oleutil.CreateObject("ADOX.Catalog")
+	if err != nil {
+		ole.CoUninitialize()
+		return nil, fmt.Errorf("创建ADOX.Catalog失败: %v", err)
+	}
+
+	catalog, err := unknown.QueryInterface(ole.IID_IDispatch)
+	if err != nil {
+		unknown.Release()
+		ole.CoUninitialize()
+		return nil, fmt.Errorf("获取Catalog接口失败: %v", err)
+	}
+
+	// 设置 ActiveConnection
+	_, err = oleutil.PutProperty(catalog, "ActiveConnection", conn)
+	if err != nil {
+		catalog.Release()
+		unknown.Release()
+		ole.CoUninitialize()
+		return nil, fmt.Errorf("设置ActiveConnection失败: %v", err)
+	}
+
+	// 获取 Tables 集合
+	tablesVal, err := oleutil.GetProperty(catalog, "Tables")
+	if err != nil {
+		catalog.Release()
+		unknown.Release()
+		ole.CoUninitialize()
+		return nil, fmt.Errorf("获取Tables失败: %v", err)
+	}
+	tablesDisp := tablesVal.ToIDispatch()
+	defer tablesDisp.Release()
+
+	countVal, err := oleutil.GetProperty(tablesDisp, "Count")
+	if err != nil {
+		catalog.Release()
+		unknown.Release()
+		ole.CoUninitialize()
+		return nil, fmt.Errorf("获取表数量失败: %v", err)
+	}
+	count := int(countVal.Val)
+
+	var tables []string
+	for i := 0; i < count; i++ {
+		itemVal, err := oleutil.CallMethod(tablesDisp, "Item", i)
+		if err != nil || itemVal == nil {
+			continue
+		}
+		itemDisp := itemVal.ToIDispatch()
+		if itemDisp != nil {
+			nameVal, err := oleutil.GetProperty(itemDisp, "Name")
+			typeVal, err2 := oleutil.GetProperty(itemDisp, "Type")
+			if err == nil {
+				tName := nameVal.ToString()
+				tType := ""
+				if err2 == nil {
+					tType = typeVal.ToString()
+				}
+				// 只返回 TABLE 类型，排除 VIEW 和 SYSTEMTABLE
+				if tType != "VIEW" && tType != "SYSTEMTABLE" {
+					tables = append(tables, tName)
+				}
+			}
+			itemDisp.Release()
+		}
+	}
+
+	catalog.Release()
+	unknown.Release()
+	ole.CoUninitialize()
 
 	return tables, nil
 }
@@ -250,9 +346,7 @@ func getColumns(conn *ole.IDispatch, tableName string) ([]string, []string, int,
 	var names []string
 	var types []string
 	for i := 0; i < colCount; i++ {
-		idx := ole.NewVariant(ole.VT_I4, int64(i))
-		fieldVal, _ := oleutil.CallMethod(fieldsDisp, "Item", idx)
-		idx.Clear()
+		fieldVal, _ := oleutil.CallMethod(fieldsDisp, "Item", i)
 		if fieldVal != nil {
 			fieldDisp := fieldVal.ToIDispatch()
 			if fieldDisp != nil {
