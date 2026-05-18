@@ -1,60 +1,104 @@
 # access-mcp-server
 
-MS Access 数据库 MCP Server，使用 Go 实现，支持 .accdb 和 .mdb 文件。
+> Author: **achillis**
 
-## 快速开始
+MCP Server for Microsoft Access databases (.accdb / .mdb), implemented in Go.
 
-### 前置条件
+**Languages:** [English](README.md) | [中文](README_CN.md)
 
-- Go 1.25+
-- Windows 系统
-- 已安装 [Microsoft Access Database Engine](https://www.microsoft.com/en-us/download/details.aspx?id=54920)（ACE OLEDB 驱动）
+## Prerequisites
 
-### 编译
+- **Windows 7 or later** (uses OLE DB via COM automation)
+- **Microsoft Access** or **Microsoft Access Database Engine** must be installed
+- **Architecture must match**: 32-bit Go binary can only call 32-bit OLE DB drivers, and 64-bit binary can only call 64-bit drivers
+  - If you have 32-bit Access installed, build with `GOARCH=386`
+  - If you have 64-bit Access installed, build with `GOARCH=amd64`
 
-```bash
-go build -o access-mcp-server.exe .
-```
+> **Windows 7 support:** Although this project is compiled with Go 1.25.7, it can still run on Windows 7 and later. Thanks to the [go-legacy-win7](https://github.com/thongtech/go-legacy-win7) project for making this possible. Windows XP is explicitly **not supported**.
 
-### 配置
+## Download
 
-在 Claude Desktop 或其他 MCP 客户端的配置中添加：
+- [GitHub Releases](https://github.com/achillis2016/access-mcp-server/releases)
+- [Gitee Releases](https://gitee.com/achillis/access-mcp-server/releases)
+
+## MCP Client Configuration
+
+Add to your MCP client config. **The binary name must match your driver architecture:**
 
 ```json
 {
   "mcpServers": {
     "access-mcp-server": {
-      "command": "access-mcp-server.exe",
+      "command": "access-mcp-server-i386.exe",
       "args": []
     }
   }
 }
 ```
 
-## 可用工具
+- Use `access-mcp-server-i386.exe` for 32-bit OLE DB drivers
+- Use `access-mcp-server-amd64.exe` for 64-bit OLE DB drivers
 
-| 工具 | 说明 |
-|------|------|
-| `discover_database` | 获取数据库完整概览：所有表、列、行数 |
-| `get_schema_summary` | 获取数据库概要：所有表名、行数、列数 |
-| `list_tables` | 列出所有表 |
-| `show_table` | 显示表结构和5行示例数据 |
-| `explain_table` | 获取表详细解释：列类型、示例数据、关系 |
-| `list_columns` | 列出表的所有列信息 |
-| `get_table_info` | 获取表详细信息：行数、列、示例数据 |
-| `list_indexes` | 列出索引信息 |
-| `query_database` | 执行SQL查询 |
-| `execute_sql` | 执行任意SQL语句 |
-| `smart_query` | 用自然语言提问，自动构建查询 |
-| `get_query_plan` | 分析查询执行信息 |
-| `get_database_info` | 获取数据库文件信息 |
-| `backup_database` | 备份数据库 |
-| `export_data` | 导出表数据为CSV或JSON |
-| `import_data` | 从CSV或JSON导入数据 |
+## MCP Tools
 
-## 注意事项
+| Tool | Description |
+|------|-------------|
+| `discover_database` | Full database overview: tables, columns, row counts |
+| `get_schema_summary` | Quick summary: table names, row/col counts |
+| `list_tables` | List all tables |
+| `show_table` | Show table structure and 5 sample rows |
+| `explain_table` | Detailed table explanation: columns, types, relationships |
+| `list_columns` | List all column info for a table |
+| `get_table_info` | Detailed table info: row count, columns, samples |
+| `list_indexes` | List index info for database or specific table |
+| `query_database` | Execute SQL query |
+| `execute_sql` | Execute arbitrary SQL (SELECT, INSERT, UPDATE, DELETE, DDL) |
+| `smart_query` | Natural-language question, auto-builds query |
+| `get_database_info` | Database file info: size, modification time, table count |
+| `backup_database` | Backup database file |
+| `export_data` | Export table data to CSV or JSON |
+| `import_data` | Import data from CSV or JSON into a table |
 
-- 所有工具都需要 `db_path` 参数指定数据库文件路径
-- `.accdb` 文件使用 `Microsoft.ACE.OLEDB.12.0` 驱动
-- `.mdb` 文件使用 `Microsoft.Jet.OLEDB.4.0` 驱动
-- 如果主驱动失败，会自动尝试备用驱动
+## Build
+
+You must build a binary that matches your installed OLE DB driver architecture:
+
+```bat
+build_rel.bat
+```
+
+Or manually:
+
+```bat
+REM 32-bit (for 32-bit Access / ACE driver)
+set GOARCH=386
+go build -o access-mcp-server-i386.exe -ldflags="-s -w"
+
+REM 64-bit (for 64-bit Access / ACE driver)
+set GOARCH=amd64
+go build -o access-mcp-server-amd64.exe -ldflags="-s -w"
+```
+
+## CLI Commands
+
+| Command | Usage | Description |
+|---------|-------|-------------|
+| `doctor` | `access-mcp-server-i386.exe doctor` | Diagnose environment and driver installation |
+| `conn`   | `access-mcp-server-i386.exe conn <db_path>` | Test database connection, list tables |
+| `query`  | `access-mcp-server-i386.exe query <db_path> "<sql>"` | Execute SQL and print results |
+
+## Troubleshooting
+
+**"Provider not found"**: Driver architecture doesn't match binary.
+- Install the matching Access Database Engine (32-bit or 64-bit)
+- Or rebuild with the matching `GOARCH` (see `build_rel.bat`)
+
+**"MSysObjects 上没有读取数据权限"**: Normal, server falls back to `OpenSchema` API.
+
+## License
+
+See [LICENSE](LICENSE).
+
+## Disclaimer
+
+Not all features have been thoroughly tested. If you encounter any bugs, please feel free to open an issue.
