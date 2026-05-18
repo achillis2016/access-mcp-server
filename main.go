@@ -57,9 +57,6 @@ func main() {
 	s.AddTool(exportDataTool, exportDataHandler)
 	s.AddTool(importDataTool, importDataHandler)
 
-	// 查询分析工具
-	s.AddTool(getQueryPlanTool, getQueryPlanHandler)
-
 	if err := server.ServeStdio(s); err != nil {
 		println("Server error: " + err.Error())
 	}
@@ -246,18 +243,6 @@ var (
 		mcp.WithString("format",
 			mcp.Description("文件格式：csv或json"),
 			mcp.Enum("csv", "json"),
-		),
-	)
-
-	getQueryPlanTool = mcp.NewTool("get_query_plan",
-		mcp.WithDescription("分析SQL查询计划"),
-		mcp.WithString("db_path",
-			mcp.Required(),
-			mcp.Description("Access数据库文件路径"),
-		),
-		mcp.WithString("sql_query",
-			mcp.Required(),
-			mcp.Description("SQL查询语句"),
 		),
 	)
 )

@@ -727,39 +727,3 @@ func importDataHandler(ctx context.Context, request mcp.CallToolRequest) (*mcp.C
 
 	return mcp.NewToolResultText(fmt.Sprintf("导入成功: %d行插入到表'%s'", inserted, tableName)), nil
 }
-
-// --- get_query_plan ---
-func getQueryPlanHandler(ctx context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	sqlQuery, err := request.RequireString("sql_query")
-	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
-	}
-
-	dbPath, err := request.RequireString("db_path")
-	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
-	}
-
-	conn, err := openDB(dbPath)
-	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
-	}
-	defer closeDB(conn)
-
-	if !isSelectQuery(sqlQuery) {
-		return mcp.NewToolResultError("仅支持SELECT查询的查询计划分析"), nil
-	}
-
-	results, columns, err := queryToMaps(conn, sqlQuery)
-	if err != nil {
-		return mcp.NewToolResultError(fmt.Sprintf("查询执行失败: %v", err)), nil
-	}
-
-	var result strings.Builder
-	fmt.Fprintf(&result, "查询: %s\n\n", sqlQuery)
-	fmt.Fprintf(&result, "结果列: %s\n", strings.Join(columns, ", "))
-	fmt.Fprintf(&result, "返回行数: %d\n", len(results))
-	result.WriteString("\n注: Access数据库不支持EXPLAIN QUERY PLAN命令，以上为查询执行结果信息。")
-
-	return mcp.NewToolResultText(result.String()), nil
-}
