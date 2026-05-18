@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "access-mcp-server": {
+      "command": "F:\\AI\\mcpservers\\access-mcp-server\\bin\\access-mcp-server-i386.exe",
+      "args": []
+    }
+  }
+}

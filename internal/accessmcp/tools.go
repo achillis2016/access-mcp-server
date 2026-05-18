@@ -1,0 +1,187 @@
+package accessmcp
+
+import "github.com/mark3labs/mcp-go/mcp"
+
+// Tool definitions
+var (
+	DiscoverDatabaseTool = mcp.NewTool("discover_database",
+		mcp.WithDescription("获取数据库完整概览：所有表、列、行数"),
+		mcp.WithString("db_path",
+			mcp.Required(),
+			mcp.Description("Access数据库文件路径"),
+		),
+	)
+
+	GetSchemaSummaryTool = mcp.NewTool("get_schema_summary",
+		mcp.WithDescription("获取数据库概要：所有表名、行数、列数"),
+		mcp.WithString("db_path",
+			mcp.Required(),
+			mcp.Description("Access数据库文件路径"),
+		),
+	)
+
+	ExplainTableTool = mcp.NewTool("explain_table",
+		mcp.WithDescription("获取表的详细解释：列类型、示例数据、关系"),
+		mcp.WithString("table_name",
+			mcp.Required(),
+			mcp.Description("表名"),
+		),
+		mcp.WithString("db_path",
+			mcp.Required(),
+			mcp.Description("Access数据库文件路径"),
+		),
+	)
+
+	ShowTableTool = mcp.NewTool("show_table",
+		mcp.WithDescription("显示表结构和5行示例数据"),
+		mcp.WithString("table_name",
+			mcp.Required(),
+			mcp.Description("表名"),
+		),
+		mcp.WithString("db_path",
+			mcp.Required(),
+			mcp.Description("Access数据库文件路径"),
+		),
+	)
+
+	ListTablesTool = mcp.NewTool("list_tables",
+		mcp.WithDescription("列出数据库中所有表"),
+		mcp.WithString("db_path",
+			mcp.Required(),
+			mcp.Description("Access数据库文件路径"),
+		),
+	)
+
+	QueryDatabaseTool = mcp.NewTool("query_database",
+		mcp.WithDescription("执行SQL查询"),
+		mcp.WithString("sql",
+			mcp.Required(),
+			mcp.Description("SQL查询语句"),
+		),
+		mcp.WithString("db_path",
+			mcp.Required(),
+			mcp.Description("Access数据库文件路径"),
+		),
+	)
+
+	SmartQueryTool = mcp.NewTool("smart_query",
+		mcp.WithDescription("用自然语言提问，自动构建查询"),
+		mcp.WithString("question",
+			mcp.Required(),
+			mcp.Description("自然语言问题"),
+		),
+		mcp.WithString("db_path",
+			mcp.Required(),
+			mcp.Description("Access数据库文件路径"),
+		),
+	)
+
+	GetDatabaseInfoTool = mcp.NewTool("get_database_info",
+		mcp.WithDescription("获取数据库文件信息"),
+		mcp.WithString("db_path",
+			mcp.Required(),
+			mcp.Description("Access数据库文件路径"),
+		),
+	)
+
+	BackupDatabaseTool = mcp.NewTool("backup_database",
+		mcp.WithDescription("备份数据库到指定路径"),
+		mcp.WithString("db_path",
+			mcp.Required(),
+			mcp.Description("源数据库路径"),
+		),
+		mcp.WithString("backup_path",
+			mcp.Required(),
+			mcp.Description("备份文件路径"),
+		),
+	)
+
+	ListColumnsTool = mcp.NewTool("list_columns",
+		mcp.WithDescription("列出表的所有列信息"),
+		mcp.WithString("table_name",
+			mcp.Required(),
+			mcp.Description("表名"),
+		),
+		mcp.WithString("db_path",
+			mcp.Required(),
+			mcp.Description("Access数据库文件路径"),
+		),
+	)
+
+	GetTableInfoTool = mcp.NewTool("get_table_info",
+		mcp.WithDescription("获取表的详细信息：行数、列、示例数据"),
+		mcp.WithString("table_name",
+			mcp.Required(),
+			mcp.Description("表名"),
+		),
+		mcp.WithString("db_path",
+			mcp.Required(),
+			mcp.Description("Access数据库文件路径"),
+		),
+	)
+
+	ListIndexesTool = mcp.NewTool("list_indexes",
+		mcp.WithDescription("列出数据库或指定表的索引"),
+		mcp.WithString("db_path",
+			mcp.Required(),
+			mcp.Description("Access数据库文件路径"),
+		),
+		mcp.WithString("table_name",
+			mcp.Description("可选，指定表名"),
+		),
+	)
+
+	ExecuteSQLTool = mcp.NewTool("execute_sql",
+		mcp.WithDescription("执行任意SQL语句"),
+		mcp.WithString("sql_query",
+			mcp.Required(),
+			mcp.Description("SQL语句"),
+		),
+		mcp.WithString("db_path",
+			mcp.Required(),
+			mcp.Description("Access数据库文件路径"),
+		),
+	)
+
+	ExportDataTool = mcp.NewTool("export_data",
+		mcp.WithDescription("导出表数据为CSV或JSON"),
+		mcp.WithString("table_name",
+			mcp.Required(),
+			mcp.Description("表名"),
+		),
+		mcp.WithString("db_path",
+			mcp.Required(),
+			mcp.Description("Access数据库文件路径"),
+		),
+		mcp.WithString("format",
+			mcp.Description("导出格式：csv或json"),
+			mcp.Enum("csv", "json"),
+		),
+		mcp.WithString("output_path",
+			mcp.Description("输出文件路径，为空则返回字符串"),
+		),
+		mcp.WithNumber("limit",
+			mcp.Description("限制导出行数"),
+		),
+	)
+
+	ImportDataTool = mcp.NewTool("import_data",
+		mcp.WithDescription("从CSV或JSON导入数据到表"),
+		mcp.WithString("table_name",
+			mcp.Required(),
+			mcp.Description("目标表名"),
+		),
+		mcp.WithString("db_path",
+			mcp.Required(),
+			mcp.Description("Access数据库文件路径"),
+		),
+		mcp.WithString("file_path",
+			mcp.Required(),
+			mcp.Description("数据文件路径"),
+		),
+		mcp.WithString("format",
+			mcp.Description("文件格式：csv或json"),
+			mcp.Enum("csv", "json"),
+		),
+	)
+)

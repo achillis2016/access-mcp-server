@@ -1,0 +1,24 @@
+﻿=== Access MCP Server 鐜璇婃柇 ===
+
+鎿嶄綔绯荤粺: windows/386
+
+[OK] Windows绯荤粺
+妫€娴嬫ā寮? all (杈撳嚭鍏ㄩ儴鎺㈡祴缁嗚妭)
+
+妫€鏌LE DB椹卞姩...
+  [OK] Microsoft.ACE.OLEDB.12.0 (.accdb/.mdb): 鍙敤
+         缁嗚妭: 椹卞姩宸插姞杞斤紱涓存椂鎺㈡祴鏂囦欢涓嶅瓨鍦ㄥ睘浜庨鏈熺幇璞?  [OK] Microsoft.Jet.OLEDB.4.0 (.mdb): 鍙敤
+         缁嗚妭: 椹卞姩宸插姞杞斤紱涓存椂鎺㈡祴鏂囦欢涓嶅瓨鍦ㄥ睘浜庨鏈熺幇璞?
+璺ㄦ灦鏋勫畨瑁呮帰娴?娉ㄥ唽琛?...
+  Microsoft.ACE.OLEDB.12.0
+    x86: 宸插畨瑁?      璇︽儏: C:\Program Files (x86)\Common Files\Microsoft Shared\OFFICE14\ACEOLEDB.DLL
+    x64: 宸插畨瑁?      璇︽儏: 宸叉敞鍐?CLSID
+  Microsoft.Jet.OLEDB.4.0
+    x86: 宸插畨瑁?      璇︽儏: C:\Windows\SysWOW64\msjetoledb40.dll
+    x64: 宸插畨瑁?      璇︽儏: 宸叉敞鍐?CLSID
+
+寤鸿:
+  - ACE 椹卞姩鍙敤锛屽彲鐢ㄤ簬 .accdb 鍜?.mdb
+  - 褰撳墠涓?32 浣嶇▼搴忥紝璇蜂娇鐢?access-mcp-server-i386.exe
+  - ACE 涓嬭浇: https://www.microsoft.com/en-us/download/details.aspx?id=54920
+
