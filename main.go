@@ -1,11 +1,33 @@
 package main
 
 import (
+	"fmt"
+	"os"
+
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
 )
 
 func main() {
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "doctor":
+			os.Exit(RunDoctor())
+		case "conn":
+			if len(os.Args) < 3 {
+				fmt.Fprintln(os.Stderr, "用法: access-mcp-server conn <db_path>")
+				os.Exit(1)
+			}
+			os.Exit(RunConn(os.Args[2]))
+		case "query":
+			if len(os.Args) < 4 {
+				fmt.Fprintln(os.Stderr, "用法: access-mcp-server query <db_path> <sql>")
+				os.Exit(1)
+			}
+			os.Exit(RunQuery(os.Args[2], os.Args[3]))
+		}
+	}
+
 	s := server.NewMCPServer(
 		"access-mcp-server",
 		"1.0.0",
