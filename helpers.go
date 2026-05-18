@@ -1,0 +1,270 @@
+package main
+
+import (
+	"fmt"
+	"strings"
+	"unsafe"
+
+	"github.com/go-ole/go-ole"
+	"github.com/go-ole/go-ole/oleutil"
+)
+
+// getTables 获取所有用户表名
+func getTables(conn *ole.IDispatch) ([]string, error) {
+	rs, err := oleutil.CallMethod(conn, "Execute",
+		"SELECT Name FROM MSysObjects WHERE Type=1 AND Flags=0 ORDER BY Name")
+	if err != nil {
+		return nil, fmt.Errorf("查询表列表失败: %v", err)
+	}
+
+	rsDisp := rs.ToIDispatch()
+	defer rsDisp.Release()
+
+	var tables []string
+	for {
+		eofVal, err := oleutil.GetProperty(rsDisp, "EOF")
+		if err != nil || eofVal.Val != 0 {
+			break
+		}
+
+		nameVal, err := oleutil.CallMethod(rsDisp, "Fields", "Name")
+		if err == nil {
+			fieldsDisp := nameVal.ToIDispatch()
+			if fieldsDisp != nil {
+				valResult, err := oleutil.GetProperty(fieldsDisp, "Value")
+				if err == nil {
+					tables = append(tables, valResult.ToString())
+				}
+				fieldsDisp.Release()
+			}
+		}
+
+		_, err = oleutil.CallMethod(rsDisp, "MoveNext")
+		if err != nil {
+			break
+		}
+	}
+
+	return tables, nil
+}
+
+// validateTable 验证表名是否存在
+func validateTable(conn *ole.IDispatch, tableName string) error {
+	tables, err := getTables(conn)
+	if err != nil {
+		return err
+	}
+	for _, t := range tables {
+		if t == tableName {
+			return nil
+		}
+	}
+	return fmt.Errorf("表'%s'不存在", tableName)
+}
+
+// queryToMaps 执行查询并返回map数组
+func queryToMaps(conn *ole.IDispatch, sql string) ([]map[string]any, []string, error) {
+	rs, err := oleutil.CallMethod(conn, "Execute", sql)
+	if err != nil {
+		return nil, nil, fmt.Errorf("执行SQL失败: %v\nSQL: %s", err, sql)
+	}
+
+	rsDisp := rs.ToIDispatch()
+	defer rsDisp.Release()
+
+	fieldsObj, err := oleutil.GetProperty(rsDisp, "Fields")
+	if err != nil {
+		return nil, nil, fmt.Errorf("获取Fields失败: %v", err)
+	}
+	fieldsDisp := fieldsObj.ToIDispatch()
+	defer fieldsDisp.Release()
+
+	countVal, err := oleutil.GetProperty(fieldsDisp, "Count")
+	if err != nil {
+		return nil, nil, fmt.Errorf("获取列数失败: %v", err)
+	}
+	colCount := int(countVal.Val)
+
+	var columns []string
+	for i := 0; i < colCount; i++ {
+		idx := ole.NewVariant(ole.VT_I4, int64(i))
+		fieldVal, err := oleutil.CallMethod(fieldsDisp, "Item", idx)
+		idx.Clear()
+		if err == nil {
+			fieldDisp := fieldVal.ToIDispatch()
+			if fieldDisp != nil {
+				nameVal, err := oleutil.GetProperty(fieldDisp, "Name")
+				if err == nil {
+					columns = append(columns, nameVal.ToString())
+				}
+				fieldDisp.Release()
+			}
+		}
+	}
+
+	var results []map[string]any
+	for {
+		eofVal, err := oleutil.GetProperty(rsDisp, "EOF")
+		if err != nil || eofVal.Val != 0 {
+			break
+		}
+
+		row := make(map[string]any)
+		for i, col := range columns {
+			idx := ole.NewVariant(ole.VT_I4, int64(i))
+			fieldVal, err := oleutil.CallMethod(fieldsDisp, "Item", idx)
+			idx.Clear()
+			if err == nil {
+				fieldDisp := fieldVal.ToIDispatch()
+				if fieldDisp != nil {
+					valResult, err := oleutil.GetProperty(fieldDisp, "Value")
+					if err == nil {
+						row[col] = variantToGo(valResult)
+					}
+					fieldDisp.Release()
+				}
+			}
+		}
+		results = append(results, row)
+
+		_, err = oleutil.CallMethod(rsDisp, "MoveNext")
+		if err != nil {
+			break
+		}
+	}
+
+	return results, columns, nil
+}
+
+// querySingleValue 执行查询返回单个值
+func querySingleValue(conn *ole.IDispatch, sql string) (any, error) {
+	results, _, err := queryToMaps(conn, sql)
+	if err != nil {
+		return nil, err
+	}
+	if len(results) == 0 {
+		return nil, nil
+	}
+	for _, v := range results[0] {
+		return v, nil
+	}
+	return nil, nil
+}
+
+// executeNonQuery 执行非查询SQL
+func executeNonQuery(conn *ole.IDispatch, sql string) (int64, error) {
+	rs, err := oleutil.CallMethod(conn, "Execute", sql)
+	if err != nil {
+		return 0, fmt.Errorf("执行SQL失败: %v\nSQL: %s", err, sql)
+	}
+
+	rsDisp := rs.ToIDispatch()
+	defer rsDisp.Release()
+
+	recordsVal, err := oleutil.GetProperty(rsDisp, "RecordsAffected")
+	if err != nil {
+		return 0, nil
+	}
+	return int64(recordsVal.Val), nil
+}
+
+// getColumns 获取表的列信息（名称和类型）
+func getColumns(conn *ole.IDispatch, tableName string) ([]string, []string, int, error) {
+	rs, err := oleutil.CallMethod(conn, "Execute",
+		fmt.Sprintf("SELECT TOP 1 * FROM %s", quoteTableName(tableName)))
+	if err != nil {
+		return nil, nil, 0, err
+	}
+
+	rsDisp := rs.ToIDispatch()
+	defer rsDisp.Release()
+
+	fieldsObj, _ := oleutil.GetProperty(rsDisp, "Fields")
+	fieldsDisp := fieldsObj.ToIDispatch()
+	defer fieldsDisp.Release()
+
+	countVal, _ := oleutil.GetProperty(fieldsDisp, "Count")
+	colCount := int(countVal.Val)
+
+	var names []string
+	var types []string
+	for i := 0; i < colCount; i++ {
+		idx := ole.NewVariant(ole.VT_I4, int64(i))
+		fieldVal, _ := oleutil.CallMethod(fieldsDisp, "Item", idx)
+		idx.Clear()
+		if fieldVal != nil {
+			fieldDisp := fieldVal.ToIDispatch()
+			if fieldDisp != nil {
+				nameVal, _ := oleutil.GetProperty(fieldDisp, "Name")
+				typeVal, _ := oleutil.GetProperty(fieldDisp, "Type")
+				names = append(names, nameVal.ToString())
+				types = append(types, fmt.Sprintf("%v", typeVal.Val))
+				fieldDisp.Release()
+			}
+		}
+	}
+
+	return names, types, colCount, nil
+}
+
+// formatTableOutput 将查询结果格式化为表格字符串
+func formatTableOutput(results []map[string]any, columns []string) string {
+	var result strings.Builder
+	if len(columns) > 0 {
+		result.WriteString(strings.Join(columns, " | "))
+		result.WriteString("\n")
+		result.WriteString(strings.Repeat("-", 80))
+		result.WriteString("\n")
+	}
+	for _, row := range results {
+		var vals []string
+		for _, col := range columns {
+			vals = append(vals, fmt.Sprintf("%v", row[col]))
+		}
+		result.WriteString(strings.Join(vals, " | "))
+		result.WriteString("\n")
+	}
+	return result.String()
+}
+
+// variantToGo 将OLE Variant转换为Go类型
+func variantToGo(v *ole.VARIANT) any {
+	if v == nil {
+		return nil
+	}
+	switch v.VT {
+	case ole.VT_NULL:
+		return nil
+	case ole.VT_EMPTY:
+		return nil
+	case ole.VT_BOOL:
+		return (v.Val & 0xffff) != 0
+	case ole.VT_I1, ole.VT_I2, ole.VT_I4, ole.VT_INT:
+		return v.Val
+	case ole.VT_UI1, ole.VT_UI2, ole.VT_UI4, ole.VT_UINT:
+		return uint(v.Val)
+	case ole.VT_R4:
+		return *(*float32)(unsafe.Pointer(&v.Val))
+	case ole.VT_R8:
+		return *(*float64)(unsafe.Pointer(&v.Val))
+	case ole.VT_BSTR:
+		return v.ToString()
+	case ole.VT_DATE:
+		return v.ToString()
+	case ole.VT_CY:
+		return *(*float64)(unsafe.Pointer(&v.Val))
+	default:
+		return v.ToString()
+	}
+}
+
+// quoteTableName 安全地引用表名/列名
+func quoteTableName(name string) string {
+	return "[" + name + "]"
+}
+
+// isSelectQuery 判断是否为SELECT查询
+func isSelectQuery(sql string) bool {
+	trimmed := strings.TrimSpace(strings.ToUpper(sql))
+	return strings.HasPrefix(trimmed, "SELECT") || strings.HasPrefix(trimmed, "WITH")
+}
