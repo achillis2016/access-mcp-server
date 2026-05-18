@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/go-ole/go-ole"
@@ -27,6 +28,9 @@ func getConnectionString(dbPath string) string {
 
 // openDB 打开Access数据库连接
 func openDB(dbPath string) (*ole.IDispatch, error) {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+
 	if dbPath == "" {
 		return nil, fmt.Errorf("db_path不能为空")
 	}

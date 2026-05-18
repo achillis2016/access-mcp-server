@@ -11,6 +11,71 @@ import (
 
 // getTables 获取所有用户表名
 func getTables(conn *ole.IDispatch) ([]string, error) {
+	// OpenSchema(adSchemaTables) = 20
+	rs, err := oleutil.CallMethod(conn, "OpenSchema", 20)
+	if err != nil {
+		// 回退到 MSysObjects
+		return getTablesViaSysObjects(conn)
+	}
+
+	rsDisp := rs.ToIDispatch()
+	defer rsDisp.Release()
+
+	var tables []string
+	rowCount := 0
+	for {
+		eofVal, err := oleutil.GetProperty(rsDisp, "EOF")
+		if err != nil || eofVal.Val != 0 {
+			break
+		}
+		rowCount++
+
+		tableType, _ := getField(rsDisp, "TABLE_TYPE")
+		tableName, _ := getField(rsDisp, "TABLE_NAME")
+
+		tType := ""
+		if tableType != nil {
+			tType = tableType.ToString()
+		}
+		tName := ""
+		if tableName != nil {
+			tName = tableName.ToString()
+		}
+
+		if tType == "TABLE" {
+			tables = append(tables, tName)
+		}
+
+		_, err = oleutil.CallMethod(rsDisp, "MoveNext")
+		if err != nil {
+			break
+		}
+	}
+
+	return tables, nil
+}
+
+// getField 获取当前行的指定字段值
+func getField(rsDisp *ole.IDispatch, fieldName string) (*ole.VARIANT, error) {
+	fieldVal, err := oleutil.CallMethod(rsDisp, "Fields", fieldName)
+	if err != nil {
+		return nil, err
+	}
+	fieldsDisp := fieldVal.ToIDispatch()
+	if fieldsDisp == nil {
+		return nil, fmt.Errorf("字段%s不存在", fieldName)
+	}
+	defer fieldsDisp.Release()
+
+	val, err := oleutil.GetProperty(fieldsDisp, "Value")
+	if err != nil {
+		return nil, err
+	}
+	return val, nil
+}
+
+// getTablesViaSysObjects 通过 MSysObjects 获取表名（回退方案）
+func getTablesViaSysObjects(conn *ole.IDispatch) ([]string, error) {
 	rs, err := oleutil.CallMethod(conn, "Execute",
 		"SELECT Name FROM MSysObjects WHERE Type=1 AND Flags=0 ORDER BY Name")
 	if err != nil {
@@ -87,9 +152,7 @@ func queryToMaps(conn *ole.IDispatch, sql string) ([]map[string]any, []string, e
 
 	var columns []string
 	for i := 0; i < colCount; i++ {
-		idx := ole.NewVariant(ole.VT_I4, int64(i))
-		fieldVal, err := oleutil.CallMethod(fieldsDisp, "Item", idx)
-		idx.Clear()
+		fieldVal, err := oleutil.CallMethod(fieldsDisp, "Item", i)
 		if err == nil {
 			fieldDisp := fieldVal.ToIDispatch()
 			if fieldDisp != nil {
@@ -111,9 +174,7 @@ func queryToMaps(conn *ole.IDispatch, sql string) ([]map[string]any, []string, e
 
 		row := make(map[string]any)
 		for i, col := range columns {
-			idx := ole.NewVariant(ole.VT_I4, int64(i))
-			fieldVal, err := oleutil.CallMethod(fieldsDisp, "Item", idx)
-			idx.Clear()
+			fieldVal, err := oleutil.CallMethod(fieldsDisp, "Item", i)
 			if err == nil {
 				fieldDisp := fieldVal.ToIDispatch()
 				if fieldDisp != nil {

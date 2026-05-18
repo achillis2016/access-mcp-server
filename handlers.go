@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/go-ole/go-ole"
 	"github.com/go-ole/go-ole/oleutil"
 	"github.com/mark3labs/mcp-go/mcp"
 )
@@ -399,9 +398,7 @@ func listColumnsHandler(ctx context.Context, request mcp.CallToolRequest) (*mcp.
 	fmt.Fprintf(&result, "表 '%s' 的列信息:\n\n", tableName)
 
 	for i := 0; i < colCount; i++ {
-		idx := ole.NewVariant(ole.VT_I4, int64(i))
-		fieldVal, _ := oleutil.CallMethod(fieldsDisp, "Item", idx)
-		idx.Clear()
+		fieldVal, _ := oleutil.CallMethod(fieldsDisp, "Item", i)
 		if fieldVal != nil {
 			fieldDisp := fieldVal.ToIDispatch()
 			if fieldDisp != nil {
