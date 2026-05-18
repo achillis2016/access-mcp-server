@@ -108,7 +108,7 @@ go build -o bin\access-mcp-server-amd64.exe -ldflags="-s -w" ./cmd/access-mcp-se
 
 | 命令 | 用法 | 说明 |
 |------|------|------|
-| `doctor` | `access-mcp-server-i386.exe doctor` | 诊断环境和驱动安装情况 |
+| `doctor` | `access-mcp-server-i386.exe doctor [all]` | 诊断环境和驱动安装情况（默认仅检测当前程序架构推荐项；`all` 输出完整探测细节） |
 | `conn`   | `access-mcp-server-i386.exe conn <db_path>` | 测试数据库连接，列出表 |
 | `query`  | `access-mcp-server-i386.exe query <db_path> "<sql>"` | 执行 SQL 并输出结果 |
 
@@ -117,6 +117,10 @@ go build -o bin\access-mcp-server-amd64.exe -ldflags="-s -w" ./cmd/access-mcp-se
 **"未找到提供程序" / "Provider not found"**：驱动架构与程序不匹配。
 - 安装对应架构的 Access Database Engine（32 位或 64 位）
 - 或使用匹配的 `GOARCH` 重新编译（见 `build_rel.bat`）
+
+**`doctor` 输出与实际连接不一致**：请先确认使用的是匹配位数的可执行文件。
+- `doctor` 默认只检查当前进程位数下的推荐驱动，减少跨位数误报
+- 需要完整探测信息时使用 `doctor all`
 
 **"MSysObjects 上没有读取数据权限"**：正常现象，服务端会自动回退到 `OpenSchema` API。
 

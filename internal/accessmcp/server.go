@@ -4,7 +4,10 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
+	"time"
 
 	"github.com/go-ole/go-ole"
 	"github.com/go-ole/go-ole/oleutil"
@@ -76,61 +79,101 @@ func ServeStdio(s *server.MCPServer) error {
 }
 
 // RunDoctor 诊断Access连接所需的环境和驱动
-func RunDoctor() int {
+func RunDoctor(showAll bool) int {
 	fmt.Println("=== Access MCP Server 环境诊断 ===")
 	fmt.Println()
 
-	fmt.Printf("操作系统: %s/%s\n", "windows", "runtime-arch")
+	fmt.Printf("操作系统: %s/%s\n", runtime.GOOS, runtime.GOARCH)
+	if runtime.GOOS != "windows" {
+		fmt.Println("[FAIL] 非 Windows 系统，当前程序仅支持 Windows")
+		return 1
+	}
 	fmt.Println()
 	fmt.Println("[OK] Windows系统")
+	if showAll {
+		fmt.Println("检测模式: all (输出全部探测细节)")
+	} else {
+		fmt.Println("检测模式: default (仅当前架构推荐项)")
+		fmt.Println("提示: 使用 doctor all 可查看完整探测信息")
+	}
 
 	fmt.Println()
 	fmt.Println("检查OLE DB驱动...")
 
-	testProviderOLE("Microsoft.ACE.OLEDB.12.0", ".accdb")
-	testProviderOLE("Microsoft.Jet.OLEDB.4.0", ".mdb")
+	aceInstalled, aceDetail := probeProvider("Microsoft.ACE.OLEDB.12.0", ".accdb")
+	if aceInstalled {
+		fmt.Println("  [OK] Microsoft.ACE.OLEDB.12.0 (.accdb/.mdb): 可用")
+	} else {
+		fmt.Println("  [FAIL] Microsoft.ACE.OLEDB.12.0 (.accdb/.mdb): 未检测到")
+	}
+	if showAll && aceDetail != "" {
+		fmt.Printf("         细节: %s\n", aceDetail)
+	}
+
+	if runtime.GOARCH == "386" || showAll {
+		jetInstalled, jetDetail := probeProvider("Microsoft.Jet.OLEDB.4.0", ".mdb")
+		if jetInstalled {
+			fmt.Println("  [OK] Microsoft.Jet.OLEDB.4.0 (.mdb): 可用")
+		} else if runtime.GOARCH == "386" {
+			fmt.Println("  [WARN] Microsoft.Jet.OLEDB.4.0 (.mdb): 未检测到 (可选兼容驱动)")
+		} else {
+			fmt.Println("  [INFO] Microsoft.Jet.OLEDB.4.0 (.mdb): 当前进程位数下不可用或未安装")
+		}
+		if showAll && jetDetail != "" {
+			fmt.Printf("         细节: %s\n", jetDetail)
+		}
+	} else {
+		fmt.Println("  [INFO] Microsoft.Jet.OLEDB.4.0 (.mdb): 64位进程默认跳过")
+	}
 
 	fmt.Println()
 	fmt.Println("建议:")
-	fmt.Println("  - .accdb 文件需要 Microsoft Access Database Engine 2016/2019")
-	fmt.Println("    下载: https://www.microsoft.com/en-us/download/details.aspx?id=54920")
-	fmt.Println("  - 如果系统为64位，请安装64位版本的驱动")
+	if !aceInstalled {
+		fmt.Println("  - 未检测到 ACE 驱动：请安装与当前程序位数匹配的 Access Database Engine")
+	} else {
+		fmt.Println("  - ACE 驱动可用，可用于 .accdb 和 .mdb")
+	}
+	if runtime.GOARCH == "386" {
+		fmt.Println("  - 当前为 32 位程序，请使用 access-mcp-server-i386.exe")
+	} else {
+		fmt.Println("  - 当前为 64 位程序，请使用 access-mcp-server-amd64.exe")
+	}
+	fmt.Println("  - ACE 下载: https://www.microsoft.com/en-us/download/details.aspx?id=54920")
 
 	return 0
 }
 
-func testProviderOLE(providerName string, ext string) {
-	fmt.Printf("  %s (%s): ", providerName, ext)
-	if testProvider(providerName) {
-		fmt.Println("已安装")
-	} else {
-		if ext == ".mdb" {
-			fmt.Println("未安装 (32位系统或已安装ACE可替代)")
-		} else {
-			fmt.Println("未安装")
-		}
-	}
-}
-
-func testProvider(providerName string) bool {
+func probeProvider(providerName string, ext string) (bool, string) {
 	ole.CoInitialize(0)
 	defer ole.CoUninitialize()
 
 	unknown, err := oleutil.CreateObject("ADODB.Connection")
 	if err != nil {
-		return false
+		return false, err.Error()
 	}
 	defer unknown.Release()
 
 	conn, err := unknown.QueryInterface(ole.IID_IDispatch)
 	if err != nil {
-		return false
+		return false, err.Error()
 	}
 	defer conn.Release()
 
-	connStr := fmt.Sprintf("Provider=%s;", providerName)
+	probePath := filepath.Join(os.TempDir(), fmt.Sprintf("access-mcp-probe-%d%s", time.Now().UnixNano(), ext))
+	connStr := fmt.Sprintf("Provider=%s;Data Source=%s;", providerName, probePath)
 	_, err = oleutil.CallMethod(conn, "Open", connStr)
-	return err == nil
+	if err == nil {
+		_, _ = oleutil.CallMethod(conn, "Close")
+		return true, ""
+	}
+
+	errText := strings.ToLower(err.Error())
+	if strings.Contains(errText, "provider cannot be found") || strings.Contains(errText, "未找到提供程序") {
+		return false, err.Error()
+	}
+
+	// 只要不是 provider-not-found，说明 Provider 已被加载（常见为测试文件不存在）。
+	return true, err.Error()
 }
 
 // RunConn 测试数据库连接

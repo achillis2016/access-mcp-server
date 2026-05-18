@@ -108,7 +108,7 @@ Binaries are output to the `bin/` directory.
 
 | Command | Usage | Description |
 |---------|-------|-------------|
-| `doctor` | `access-mcp-server-i386.exe doctor` | Diagnose environment and driver installation |
+| `doctor` | `access-mcp-server-i386.exe doctor [all]` | Diagnose environment and driver installation (default checks recommended providers for current binary architecture; `all` prints full probe details) |
 | `conn`   | `access-mcp-server-i386.exe conn <db_path>` | Test database connection, list tables |
 | `query`  | `access-mcp-server-i386.exe query <db_path> "<sql>"` | Execute SQL and print results |
 
@@ -117,6 +117,10 @@ Binaries are output to the `bin/` directory.
 **"Provider not found"**: Driver architecture doesn't match binary.
 - Install the matching Access Database Engine (32-bit or 64-bit)
 - Or rebuild with the matching `GOARCH` (see `build_rel.bat`)
+
+**`doctor` output seems inconsistent with actual connection**:
+- `doctor` now defaults to architecture-aware checks for the current process to reduce cross-architecture false positives
+- Use `doctor all` when you need full probe details
 
 **"MSysObjects 上没有读取数据权限"**: Normal, server falls back to `OpenSchema` API.
 
