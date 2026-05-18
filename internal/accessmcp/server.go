@@ -13,6 +13,7 @@ import (
 	"github.com/go-ole/go-ole/oleutil"
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
+	"golang.org/x/sys/windows/registry"
 )
 
 // MCP type aliases for internal use
@@ -83,7 +84,8 @@ func RunDoctor(showAll bool) int {
 	fmt.Println("=== Access MCP Server 环境诊断 ===")
 	fmt.Println()
 
-	fmt.Printf("操作系统: %s/%s\n", runtime.GOOS, runtime.GOARCH)
+	fmt.Printf("操作系统: %s\n", runtime.GOOS)
+	fmt.Printf("当前程序架构: %s\n", programArchLabel(runtime.GOARCH))
 	if runtime.GOOS != "windows" {
 		fmt.Println("[FAIL] 非 Windows 系统，当前程序仅支持 Windows")
 		return 1
@@ -124,6 +126,14 @@ func RunDoctor(showAll bool) int {
 		}
 	} else {
 		fmt.Println("  [INFO] Microsoft.Jet.OLEDB.4.0 (.mdb): 64位进程默认跳过")
+	}
+
+	if showAll {
+		fmt.Println()
+		fmt.Println("跨架构安装探测(注册表)...")
+		providers := []string{"Microsoft.ACE.OLEDB.12.0", "Microsoft.Jet.OLEDB.4.0"}
+		printArchInstallStatus("x86", registry.WOW64_32KEY, providers)
+		printArchInstallStatus("x64", registry.WOW64_64KEY, providers)
 	}
 
 	fmt.Println()
@@ -171,9 +181,72 @@ func probeProvider(providerName string, ext string) (bool, string) {
 	if strings.Contains(errText, "provider cannot be found") || strings.Contains(errText, "未找到提供程序") {
 		return false, err.Error()
 	}
+	if strings.Contains(errText, "could not find file") || strings.Contains(errText, "找不到文件") {
+		return true, "驱动已加载；临时探测文件不存在属于预期现象"
+	}
 
 	// 只要不是 provider-not-found，说明 Provider 已被加载（常见为测试文件不存在）。
-	return true, err.Error()
+	return true, fmt.Sprintf("驱动已加载；探测返回非致命信息: %v", err)
+}
+
+func printArchInstallStatus(archLabel string, wow64Flag uint32, providers []string) {
+	fmt.Printf("  %s:\n", archLabel)
+	for _, providerName := range providers {
+		installed, detail := providerInstalledInRegistry(providerName, wow64Flag)
+		fmt.Printf("    %s: %s\n", providerName, installStatusText(installed))
+		if detail != "" {
+			fmt.Printf("      详情: %s\n", detail)
+		}
+	}
+}
+
+func installStatusText(installed bool) string {
+	if installed {
+		return "已安装"
+	}
+	return "未安装"
+}
+
+func programArchLabel(goarch string) string {
+	switch goarch {
+	case "386":
+		return "32位(i386)"
+	case "amd64":
+		return "64位(amd64)"
+	default:
+		return goarch
+	}
+}
+
+func providerInstalledInRegistry(providerName string, wow64Flag uint32) (bool, string) {
+	providerKeyPath := fmt.Sprintf(`SOFTWARE\Classes\%s\CLSID`, providerName)
+	providerKey, err := registry.OpenKey(registry.LOCAL_MACHINE, providerKeyPath, registry.QUERY_VALUE|wow64Flag)
+	if err != nil {
+		return false, err.Error()
+	}
+	defer providerKey.Close()
+
+	clsid, _, err := providerKey.GetStringValue("")
+	if err != nil || strings.TrimSpace(clsid) == "" {
+		if err != nil {
+			return false, err.Error()
+		}
+		return false, "未读取到 CLSID"
+	}
+
+	inprocKeyPath := fmt.Sprintf(`SOFTWARE\Classes\CLSID\%s\InprocServer32`, clsid)
+	inprocKey, err := registry.OpenKey(registry.LOCAL_MACHINE, inprocKeyPath, registry.QUERY_VALUE|wow64Flag)
+	if err != nil {
+		return false, "已找到 CLSID，但未找到 InprocServer32"
+	}
+	defer inprocKey.Close()
+
+	dllPath, _, err := inprocKey.GetStringValue("")
+	if err != nil || strings.TrimSpace(dllPath) == "" {
+		return false, "InprocServer32 为空"
+	}
+
+	return true, dllPath
 }
 
 // RunConn 测试数据库连接
