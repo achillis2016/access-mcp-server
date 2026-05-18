@@ -420,7 +420,8 @@ func variantToGo(v *ole.VARIANT) any {
 	case ole.VT_DATE:
 		return v.ToString()
 	case ole.VT_CY:
-		return *(*float64)(unsafe.Pointer(&v.Val))
+		// VT_CY 存储的是 int64（金额 × 10000）
+		return float64(v.Val) / 10000.0
 	default:
 		return v.ToString()
 	}
