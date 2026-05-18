@@ -37,6 +37,16 @@ func getTablesViaOpenSchema(conn *ole.IDispatch) ([]string, error) {
 	rsDisp := rs.ToIDispatch()
 	defer rsDisp.Release()
 
+	fieldsObj, err := oleutil.GetProperty(rsDisp, "Fields")
+	if err != nil {
+		return nil, fmt.Errorf("获取Fields失败: %v", err)
+	}
+	fieldsDisp := fieldsObj.ToIDispatch()
+	if fieldsDisp == nil {
+		return nil, fmt.Errorf("获取Fields接口失败")
+	}
+	defer fieldsDisp.Release()
+
 	var tables []string
 	for {
 		eofVal, err := oleutil.GetProperty(rsDisp, "EOF")
@@ -44,19 +54,9 @@ func getTablesViaOpenSchema(conn *ole.IDispatch) ([]string, error) {
 			break
 		}
 
-		tableType, _ := getField(rsDisp, "TABLE_TYPE")
-		tableName, _ := getField(rsDisp, "TABLE_NAME")
+		tName := getFieldFromFields(fieldsDisp, "TABLE_NAME")
+		tType := getFieldFromFields(fieldsDisp, "TABLE_TYPE")
 
-		tType := ""
-		if tableType != nil {
-			tType = tableType.ToString()
-		}
-		tName := ""
-		if tableName != nil {
-			tName = tableName.ToString()
-		}
-
-		// Access 的 TABLE_TYPE 可能返回 "TABLE"、"ACCESS TABLE" 或空字符串
 		// 过滤掉系统表(以 MSys 开头)和隐藏表(以 USys 开头)
 		if tType != "VIEW" && tType != "SYSTEM TABLE" && tName != "" {
 			if !strings.HasPrefix(tName, "MSys") && !strings.HasPrefix(tName, "USys") {
@@ -73,23 +73,28 @@ func getTablesViaOpenSchema(conn *ole.IDispatch) ([]string, error) {
 	return tables, nil
 }
 
-// getField 获取当前行的指定字段值
-func getField(rsDisp *ole.IDispatch, fieldName string) (*ole.VARIANT, error) {
-	fieldVal, err := oleutil.CallMethod(rsDisp, "Fields", fieldName)
-	if err != nil {
-		return nil, err
-	}
-	fieldsDisp := fieldVal.ToIDispatch()
+// getFieldFromFields 从 Fields 集合中通过字段名获取值
+func getFieldFromFields(fieldsDisp *ole.IDispatch, fieldName string) string {
 	if fieldsDisp == nil {
-		return nil, fmt.Errorf("字段%s不存在", fieldName)
+		return ""
 	}
-	defer fieldsDisp.Release()
-
-	val, err := oleutil.GetProperty(fieldsDisp, "Value")
+	fieldVal, err := oleutil.CallMethod(fieldsDisp, "Item", fieldName)
+	if err != nil || fieldVal == nil {
+		return ""
+	}
+	itemDisp := fieldVal.ToIDispatch()
+	if itemDisp == nil {
+		return ""
+	}
+	defer itemDisp.Release()
+	valResult, err := oleutil.GetProperty(itemDisp, "Value")
 	if err != nil {
-		return nil, err
+		return ""
 	}
-	return val, nil
+	if valResult == nil {
+		return ""
+	}
+	return valResult.ToString()
 }
 
 // getTablesViaSysObjects 通过 MSysObjects 获取表名（回退方案）
@@ -110,13 +115,21 @@ func getTablesViaSysObjects(conn *ole.IDispatch) ([]string, error) {
 			break
 		}
 
-		nameVal, err := oleutil.CallMethod(rsDisp, "Fields", "Name")
+		// 使用 Fields.Item(0) 而不是 Fields("Name")，因为 Jet 驱动不支持字符串参数
+		fieldsVal, err := oleutil.GetProperty(rsDisp, "Fields")
 		if err == nil {
-			fieldsDisp := nameVal.ToIDispatch()
+			fieldsDisp := fieldsVal.ToIDispatch()
 			if fieldsDisp != nil {
-				valResult, err := oleutil.GetProperty(fieldsDisp, "Value")
-				if err == nil {
-					tables = append(tables, valResult.ToString())
+				itemVal, err := oleutil.CallMethod(fieldsDisp, "Item", 0)
+				if err == nil && itemVal != nil {
+					itemDisp := itemVal.ToIDispatch()
+					if itemDisp != nil {
+						valResult, err := oleutil.GetProperty(itemDisp, "Value")
+						if err == nil {
+							tables = append(tables, valResult.ToString())
+						}
+						itemDisp.Release()
+					}
 				}
 				fieldsDisp.Release()
 			}
