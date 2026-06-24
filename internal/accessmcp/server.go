@@ -250,10 +250,10 @@ func providerInstalledInRegistry(providerName string, wow64Flag uint32) (bool, s
 }
 
 // RunConn 测试数据库连接
-func RunConn(dbPath string) int {
+func RunConn(dbPath, password string) int {
 	fmt.Printf("测试连接: %s\n", dbPath)
 
-	conn, err := openDB(dbPath)
+	conn, err := openDB(dbPath, password)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "[FAIL] 连接失败: %v\n", err)
 		return 1
@@ -273,8 +273,8 @@ func RunConn(dbPath string) int {
 }
 
 // RunQuery 执行SQL查询
-func RunQuery(dbPath string, sql string) int {
-	conn, err := openDB(dbPath)
+func RunQuery(dbPath, sql, password string) int {
+	conn, err := openDB(dbPath, password)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "[FAIL] 连接失败: %v\n", err)
 		return 1

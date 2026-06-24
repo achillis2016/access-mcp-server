@@ -18,29 +18,29 @@ func testDB(t *testing.T, dbPath string) {
 	t.Helper()
 
 	t.Run("CREATE TABLE", func(t *testing.T) {
-		_, _, err := queryToMapsConn(dbPath, "CREATE TABLE crud_test (id INT, name TEXT(50), score DOUBLE)")
+		_, _, err := queryToMapsConn(dbPath, "", "CREATE TABLE crud_test (id INT, name TEXT(50), score DOUBLE)")
 		if err != nil {
 			t.Fatalf("CREATE TABLE failed: %v", err)
 		}
 	})
 
 	t.Cleanup(func() {
-		queryToMapsConn(dbPath, "DROP TABLE crud_test")
+		queryToMapsConn(dbPath, "", "DROP TABLE crud_test")
 	})
 
 	t.Run("INSERT", func(t *testing.T) {
-		_, _, err := queryToMapsConn(dbPath, "INSERT INTO crud_test (id, name, score) VALUES (1, 'Alice', 95.5)")
+		_, _, err := queryToMapsConn(dbPath, "", "INSERT INTO crud_test (id, name, score) VALUES (1, 'Alice', 95.5)")
 		if err != nil {
 			t.Fatalf("INSERT 1 failed: %v", err)
 		}
-		_, _, err = queryToMapsConn(dbPath, "INSERT INTO crud_test (id, name, score) VALUES (2, 'Bob', 88.0)")
+		_, _, err = queryToMapsConn(dbPath, "", "INSERT INTO crud_test (id, name, score) VALUES (2, 'Bob', 88.0)")
 		if err != nil {
 			t.Fatalf("INSERT 2 failed: %v", err)
 		}
 	})
 
 	t.Run("SELECT WHERE", func(t *testing.T) {
-		results, _, err := queryToMapsConn(dbPath, "SELECT * FROM crud_test WHERE id = 1")
+		results, _, err := queryToMapsConn(dbPath, "", "SELECT * FROM crud_test WHERE id = 1")
 		if err != nil {
 			t.Fatalf("SELECT WHERE failed: %v", err)
 		}
@@ -53,7 +53,7 @@ func testDB(t *testing.T, dbPath string) {
 	})
 
 	t.Run("SELECT ALL", func(t *testing.T) {
-		results, _, err := queryToMapsConn(dbPath, "SELECT * FROM crud_test")
+		results, _, err := queryToMapsConn(dbPath, "", "SELECT * FROM crud_test")
 		if err != nil {
 			t.Fatalf("SELECT ALL failed: %v", err)
 		}
@@ -72,12 +72,12 @@ func testDB(t *testing.T, dbPath string) {
 	})
 
 	t.Run("UPDATE", func(t *testing.T) {
-		_, _, err := queryToMapsConn(dbPath, "UPDATE crud_test SET score = 100.0 WHERE id = 1")
+		_, _, err := queryToMapsConn(dbPath, "", "UPDATE crud_test SET score = 100.0 WHERE id = 1")
 		if err != nil {
 			t.Fatalf("UPDATE failed: %v", err)
 		}
 
-		results, _, err := queryToMapsConn(dbPath, "SELECT * FROM crud_test WHERE id = 1")
+		results, _, err := queryToMapsConn(dbPath, "", "SELECT * FROM crud_test WHERE id = 1")
 		if err != nil {
 			t.Fatalf("SELECT after UPDATE failed: %v", err)
 		}
@@ -91,12 +91,12 @@ func testDB(t *testing.T, dbPath string) {
 	})
 
 	t.Run("DELETE", func(t *testing.T) {
-		_, _, err := queryToMapsConn(dbPath, "DELETE FROM crud_test WHERE id = 2")
+		_, _, err := queryToMapsConn(dbPath, "", "DELETE FROM crud_test WHERE id = 2")
 		if err != nil {
 			t.Fatalf("DELETE failed: %v", err)
 		}
 
-		results, _, err := queryToMapsConn(dbPath, "SELECT * FROM crud_test")
+		results, _, err := queryToMapsConn(dbPath, "", "SELECT * FROM crud_test")
 		if err != nil {
 			t.Fatalf("SELECT after DELETE failed: %v", err)
 		}

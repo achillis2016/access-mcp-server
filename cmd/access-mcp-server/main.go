@@ -24,16 +24,24 @@ func main() {
 			os.Exit(accessmcp.RunDoctor(showAll))
 		case "conn":
 			if len(os.Args) < 3 {
-				fmt.Fprintln(os.Stderr, "用法: access-mcp-server conn <db_path>")
+				fmt.Fprintln(os.Stderr, "用法: access-mcp-server conn <db_path> [password]")
 				os.Exit(1)
 			}
-			os.Exit(accessmcp.RunConn(os.Args[2]))
+			password := ""
+			if len(os.Args) >= 4 {
+				password = os.Args[3]
+			}
+			os.Exit(accessmcp.RunConn(os.Args[2], password))
 		case "query":
 			if len(os.Args) < 4 {
-				fmt.Fprintln(os.Stderr, "用法: access-mcp-server query <db_path> <sql>")
+				fmt.Fprintln(os.Stderr, "用法: access-mcp-server query <db_path> <sql> [password]")
 				os.Exit(1)
 			}
-			os.Exit(accessmcp.RunQuery(os.Args[2], os.Args[3]))
+			password := ""
+			if len(os.Args) >= 5 {
+				password = os.Args[4]
+			}
+			os.Exit(accessmcp.RunQuery(os.Args[2], os.Args[3], password))
 		}
 	}
 

@@ -18,8 +18,9 @@ func discoverDatabaseHandler(ctx context.Context, request mcpCallToolRequest) (*
 	if err != nil {
 		return mcpNewToolResultError(err.Error()), nil
 	}
+	password := request.GetString("db_password", "")
 
-	conn, err := openDB(dbPath)
+	conn, err := openDB(dbPath, password)
 	if err != nil {
 		return mcpNewToolResultError(err.Error()), nil
 	}
@@ -52,8 +53,9 @@ func getSchemaSummaryHandler(ctx context.Context, request mcpCallToolRequest) (*
 	if err != nil {
 		return mcpNewToolResultError(err.Error()), nil
 	}
+	password := request.GetString("db_password", "")
 
-	conn, err := openDB(dbPath)
+	conn, err := openDB(dbPath, password)
 	if err != nil {
 		return mcpNewToolResultError(err.Error()), nil
 	}
@@ -90,8 +92,9 @@ func explainTableHandler(ctx context.Context, request mcpCallToolRequest) (*mcpC
 	if err != nil {
 		return mcpNewToolResultError(err.Error()), nil
 	}
+	password := request.GetString("db_password", "")
 
-	conn, err := openDB(dbPath)
+	conn, err := openDB(dbPath, password)
 	if err != nil {
 		return mcpNewToolResultError(err.Error()), nil
 	}
@@ -141,8 +144,9 @@ func showTableHandler(ctx context.Context, request mcpCallToolRequest) (*mcpCall
 	if err != nil {
 		return mcpNewToolResultError(err.Error()), nil
 	}
+	password := request.GetString("db_password", "")
 
-	conn, err := openDB(dbPath)
+	conn, err := openDB(dbPath, password)
 	if err != nil {
 		return mcpNewToolResultError(err.Error()), nil
 	}
@@ -192,8 +196,9 @@ func listTablesHandler(ctx context.Context, request mcpCallToolRequest) (*mcpCal
 	if err != nil {
 		return mcpNewToolResultError(err.Error()), nil
 	}
+	password := request.GetString("db_password", "")
 
-	conn, err := openDB(dbPath)
+	conn, err := openDB(dbPath, password)
 	if err != nil {
 		return mcpNewToolResultError(err.Error()), nil
 	}
@@ -218,8 +223,9 @@ func queryDatabaseHandler(ctx context.Context, request mcpCallToolRequest) (*mcp
 	if err != nil {
 		return mcpNewToolResultError(err.Error()), nil
 	}
+	password := request.GetString("db_password", "")
 
-	conn, err := openDB(dbPath)
+	conn, err := openDB(dbPath, password)
 	if err != nil {
 		return mcpNewToolResultError(err.Error()), nil
 	}
@@ -252,8 +258,9 @@ func smartQueryHandler(ctx context.Context, request mcpCallToolRequest) (*mcpCal
 	if err != nil {
 		return mcpNewToolResultError(err.Error()), nil
 	}
+	password := request.GetString("db_password", "")
 
-	conn, err := openDB(dbPath)
+	conn, err := openDB(dbPath, password)
 	if err != nil {
 		return mcpNewToolResultError(err.Error()), nil
 	}
@@ -304,8 +311,9 @@ func getDatabaseInfoHandler(ctx context.Context, request mcpCallToolRequest) (*m
 	if err != nil {
 		return mcpNewToolResultError(err.Error()), nil
 	}
+	password := request.GetString("db_password", "")
 
-	conn, err := openDB(dbPath)
+	conn, err := openDB(dbPath, password)
 	if err != nil {
 		return mcpNewToolResultError(err.Error()), nil
 	}
@@ -368,8 +376,9 @@ func listColumnsHandler(ctx context.Context, request mcpCallToolRequest) (*mcpCa
 	if err != nil {
 		return mcpNewToolResultError(err.Error()), nil
 	}
+	password := request.GetString("db_password", "")
 
-	conn, err := openDB(dbPath)
+	conn, err := openDB(dbPath, password)
 	if err != nil {
 		return mcpNewToolResultError(err.Error()), nil
 	}
@@ -426,8 +435,9 @@ func getTableInfoHandler(ctx context.Context, request mcpCallToolRequest) (*mcpC
 	if err != nil {
 		return mcpNewToolResultError(err.Error()), nil
 	}
+	password := request.GetString("db_password", "")
 
-	conn, err := openDB(dbPath)
+	conn, err := openDB(dbPath, password)
 	if err != nil {
 		return mcpNewToolResultError(err.Error()), nil
 	}
@@ -471,10 +481,11 @@ func listIndexesHandler(ctx context.Context, request mcpCallToolRequest) (*mcpCa
 	if err != nil {
 		return mcpNewToolResultError(err.Error()), nil
 	}
+	password := request.GetString("db_password", "")
 
 	tableName := request.GetString("table_name", "")
 
-	conn, err := openDB(dbPath)
+	conn, err := openDB(dbPath, password)
 	if err != nil {
 		return mcpNewToolResultError(err.Error()), nil
 	}
@@ -528,8 +539,9 @@ func executeSQLHandler(ctx context.Context, request mcpCallToolRequest) (*mcpCal
 	if err != nil {
 		return mcpNewToolResultError(err.Error()), nil
 	}
+	password := request.GetString("db_password", "")
 
-	conn, err := openDB(dbPath)
+	conn, err := openDB(dbPath, password)
 	if err != nil {
 		return mcpNewToolResultError(err.Error()), nil
 	}
@@ -567,12 +579,13 @@ func exportDataHandler(ctx context.Context, request mcpCallToolRequest) (*mcpCal
 	if err != nil {
 		return mcpNewToolResultError(err.Error()), nil
 	}
+	password := request.GetString("db_password", "")
 
 	format := request.GetString("format", "csv")
 	outputPath := request.GetString("output_path", "")
 	limit := request.GetInt("limit", 0)
 
-	conn, err := openDB(dbPath)
+	conn, err := openDB(dbPath, password)
 	if err != nil {
 		return mcpNewToolResultError(err.Error()), nil
 	}
@@ -641,6 +654,7 @@ func importDataHandler(ctx context.Context, request mcpCallToolRequest) (*mcpCal
 	if err != nil {
 		return mcpNewToolResultError(err.Error()), nil
 	}
+	password := request.GetString("db_password", "")
 
 	filePath, err := request.RequireString("file_path")
 	if err != nil {
@@ -649,7 +663,7 @@ func importDataHandler(ctx context.Context, request mcpCallToolRequest) (*mcpCal
 
 	format := request.GetString("format", "csv")
 
-	conn, err := openDB(dbPath)
+	conn, err := openDB(dbPath, password)
 	if err != nil {
 		return mcpNewToolResultError(err.Error()), nil
 	}

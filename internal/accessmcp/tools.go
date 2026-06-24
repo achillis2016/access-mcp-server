@@ -2,6 +2,11 @@ package accessmcp
 
 import "github.com/mark3labs/mcp-go/mcp"
 
+// dbPasswordParam 通用的数据库密码参数定义（可选）
+var dbPasswordParam = mcp.WithString("db_password",
+	mcp.Description("数据库密码，如数据库没有密码则留空"),
+)
+
 // Tool definitions
 var (
 	DiscoverDatabaseTool = mcp.NewTool("discover_database",
@@ -10,6 +15,7 @@ var (
 			mcp.Required(),
 			mcp.Description("Access数据库文件路径"),
 		),
+		dbPasswordParam,
 	)
 
 	GetSchemaSummaryTool = mcp.NewTool("get_schema_summary",
@@ -18,6 +24,7 @@ var (
 			mcp.Required(),
 			mcp.Description("Access数据库文件路径"),
 		),
+		dbPasswordParam,
 	)
 
 	ExplainTableTool = mcp.NewTool("explain_table",
@@ -30,6 +37,7 @@ var (
 			mcp.Required(),
 			mcp.Description("Access数据库文件路径"),
 		),
+		dbPasswordParam,
 	)
 
 	ShowTableTool = mcp.NewTool("show_table",
@@ -42,6 +50,7 @@ var (
 			mcp.Required(),
 			mcp.Description("Access数据库文件路径"),
 		),
+		dbPasswordParam,
 	)
 
 	ListTablesTool = mcp.NewTool("list_tables",
@@ -50,6 +59,7 @@ var (
 			mcp.Required(),
 			mcp.Description("Access数据库文件路径"),
 		),
+		dbPasswordParam,
 	)
 
 	QueryDatabaseTool = mcp.NewTool("query_database",
@@ -62,6 +72,7 @@ var (
 			mcp.Required(),
 			mcp.Description("Access数据库文件路径"),
 		),
+		dbPasswordParam,
 	)
 
 	SmartQueryTool = mcp.NewTool("smart_query",
@@ -74,6 +85,7 @@ var (
 			mcp.Required(),
 			mcp.Description("Access数据库文件路径"),
 		),
+		dbPasswordParam,
 	)
 
 	GetDatabaseInfoTool = mcp.NewTool("get_database_info",
@@ -82,10 +94,11 @@ var (
 			mcp.Required(),
 			mcp.Description("Access数据库文件路径"),
 		),
+		dbPasswordParam,
 	)
 
 	BackupDatabaseTool = mcp.NewTool("backup_database",
-		mcp.WithDescription("备份数据库到指定路径"),
+		mcp.WithDescription("备份数据库到指定路径（文件级拷贝，无需数据库密码）"),
 		mcp.WithString("db_path",
 			mcp.Required(),
 			mcp.Description("源数据库路径"),
@@ -106,6 +119,7 @@ var (
 			mcp.Required(),
 			mcp.Description("Access数据库文件路径"),
 		),
+		dbPasswordParam,
 	)
 
 	GetTableInfoTool = mcp.NewTool("get_table_info",
@@ -118,6 +132,7 @@ var (
 			mcp.Required(),
 			mcp.Description("Access数据库文件路径"),
 		),
+		dbPasswordParam,
 	)
 
 	ListIndexesTool = mcp.NewTool("list_indexes",
@@ -129,6 +144,7 @@ var (
 		mcp.WithString("table_name",
 			mcp.Description("可选，指定表名"),
 		),
+		dbPasswordParam,
 	)
 
 	ExecuteSQLTool = mcp.NewTool("execute_sql",
@@ -141,6 +157,7 @@ var (
 			mcp.Required(),
 			mcp.Description("Access数据库文件路径"),
 		),
+		dbPasswordParam,
 	)
 
 	ExportDataTool = mcp.NewTool("export_data",
@@ -163,6 +180,7 @@ var (
 		mcp.WithNumber("limit",
 			mcp.Description("限制导出行数"),
 		),
+		dbPasswordParam,
 	)
 
 	ImportDataTool = mcp.NewTool("import_data",
@@ -183,5 +201,6 @@ var (
 			mcp.Description("文件格式：csv或json"),
 			mcp.Enum("csv", "json"),
 		),
+		dbPasswordParam,
 	)
 )
