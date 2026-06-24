@@ -8,9 +8,25 @@ import (
 	"github.com/achillis2016/access-mcp-server/internal/accessmcp"
 )
 
+const usage = `Access MCP Server - Access 数据库 MCP 服务
+
+用法:
+  access-mcp-server                  启动 MCP stdio 服务
+  access-mcp-server doctor [all]     诊断 Access 连接环境
+  access-mcp-server conn <db_path> [password]    测试数据库连接
+  access-mcp-server query <db_path> <sql> [password]  执行 SQL 查询
+  access-mcp-server -h, --help       显示此帮助信息
+
+选项:
+  -h, --help    打印帮助信息并退出
+`
+
 func main() {
 	if len(os.Args) > 1 {
 		switch os.Args[1] {
+		case "-h", "--help":
+			fmt.Print(usage)
+			os.Exit(0)
 		case "doctor":
 			showAll := false
 			if len(os.Args) > 2 {
@@ -42,6 +58,10 @@ func main() {
 				password = os.Args[4]
 			}
 			os.Exit(accessmcp.RunQuery(os.Args[2], os.Args[3], password))
+		default:
+			fmt.Fprintf(os.Stderr, "未知命令: %s\n\n", os.Args[1])
+			fmt.Fprint(os.Stderr, usage)
+			os.Exit(1)
 		}
 	}
 
