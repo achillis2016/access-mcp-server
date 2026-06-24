@@ -109,8 +109,17 @@ Binaries are output to the `bin/` directory.
 | Command | Usage | Description |
 |---------|-------|-------------|
 | `doctor` | `access-mcp-server-i386.exe doctor [all]` | Diagnose environment and driver installation (default checks recommended providers for current binary architecture; `all` prints full probe details) |
-| `conn`   | `access-mcp-server-i386.exe conn <db_path>` | Test database connection, list tables |
-| `query`  | `access-mcp-server-i386.exe query <db_path> "<sql>"` | Execute SQL and print results |
+| `conn`   | `access-mcp-server-i386.exe conn <db_path> [password]` | Test database connection, list tables |
+| `query`  | `access-mcp-server-i386.exe query <db_path> "<sql>" [password]` | Execute SQL and print results |
+| `-h`, `--help` | `access-mcp-server-i386.exe -h` | Print help information and exit |
+
+## MCP Tool Parameters
+
+All database tools now accept an optional `db_password` parameter for password-protected databases:
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `db_password` | string | No | Database password. Leave empty if the database has no password. |
 
 ## Troubleshooting
 

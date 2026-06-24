@@ -109,8 +109,17 @@ go build -o bin\access-mcp-server-amd64.exe -ldflags="-s -w" ./cmd/access-mcp-se
 | 命令 | 用法 | 说明 |
 |------|------|------|
 | `doctor` | `access-mcp-server-i386.exe doctor [all]` | 诊断环境和驱动安装情况（默认仅检测当前程序架构推荐项；`all` 输出完整探测细节） |
-| `conn`   | `access-mcp-server-i386.exe conn <db_path>` | 测试数据库连接，列出表 |
-| `query`  | `access-mcp-server-i386.exe query <db_path> "<sql>"` | 执行 SQL 并输出结果 |
+| `conn`   | `access-mcp-server-i386.exe conn <db_path> [password]` | 测试数据库连接，列出表 |
+| `query`  | `access-mcp-server-i386.exe query <db_path> "<sql>" [password]` | 执行 SQL 并输出结果 |
+| `-h`, `--help` | `access-mcp-server-i386.exe -h` | 打印帮助信息并退出 |
+
+## MCP 工具参数
+
+所有数据库工具现在都支持可选的 `db_password` 参数，用于连接受密码保护的数据库：
+
+| 参数 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| `db_password` | string | 否 | 数据库密码，如数据库没有密码则留空 |
 
 ## 常见问题
 
